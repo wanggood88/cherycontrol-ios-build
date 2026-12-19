@@ -1,0 +1,226 @@
+name: 构建智联车控 iOS
+
+# 两种用法：
+#   1) 不配 Secrets：直接运行 = 仅验证编译（不出 IPA，但能确认源码能编过）
+#   2) 配好 Secrets：手动运行时打开「签名导出 IPA」= 产出可安装 IPA
+# 详见仓库内《iOS编译签名说明.md》
+
+on:
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: '签名并导出 IPA（需付费开发者账号 + 已配置 Secrets）'
+        required: false
+        default: false
+        type: boolean
+      export_method:
+        description: '导出方式（development / ad-hoc / app-store）'
+        required: false
+        default: development
+        type: choice
+        options:
+          - development
+          - ad-hoc
+          - app-store
+      bundle_id:
+        description: '自定义 Bundle ID（留空则用 cn.local.CheryControl，须与描述文件匹配）'
+        required: false
+        default: ''
+        type: string
+  # 如需 push 自动构建，可自行添加：
+  # push:
+  #   branches: [ main ]
+
+env:
+  PROJECT: CheryControl.xcodeproj
+  SCHEME: CheryControl
+  DEFAULT_BUNDLE_ID: cn.local.CheryControl
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 确认 Xcode 环境
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: 确认 scheme 可用
+        run: xcodebuild -list -project "$PROJECT"
+
+      - name: 解除 Watch 依赖（云构建只需 iPhone App）
+        run: |
+          set -e
+          # 主 App 原本嵌入 Watch App，会给签名带来第二套 Bundle ID / 描述文件的麻烦。
+          # 这里只在 CI 工作副本里移除该依赖，不影响你本地源码。
+          sed -i '' 's/, C00000000000000000000039)//; s/ dependencies = (C00000000000000000000033); //' "$PROJECT/project.pbxproj"
+          grep -n 'A00000000000000000000005 = ' "$PROJECT/project.pbxproj"
+
+      # ============ 模式 A：不签名，只验证编译 ============
+      - name: 验证编译（不签名）
+        if: ${{ inputs.sign != true }}
+        run: |
+          set -o pipefail
+          xcodebuild -project "$PROJECT" -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/build/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build-verify.log
+
+      - name: 打包未签名 IPA
+        if: ${{ inputs.sign != true }}
+        run: |
+          set -euo pipefail
+          BUILD_DIR="$PWD/build"
+          APP="$BUILD_DIR/DerivedData/Build/Products/Release-iphoneos/CheryControl.app"
+          [ -d "$APP" ] || { echo "::error::找不到 CheryControl.app，编译可能失败"; exit 1; }
+
+          IPA="$BUILD_DIR/CheryControl_unsigned.ipa"
+          rm -rf "$BUILD_DIR/ipa-payload" "$IPA"
+          mkdir -p "$BUILD_DIR/ipa-payload/Payload"
+          cp -R "$APP" "$BUILD_DIR/ipa-payload/Payload/"
+          ( cd "$BUILD_DIR/ipa-payload" && zip -q -r "$IPA" Payload )
+          ls -lh "$IPA"
+          echo "未签名 IPA 已生成（结构：Payload/CheryControl.app）"
+
+      - name: 上传验证日志与产物
+        if: ${{ inputs.sign != true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-verify
+          path: |
+            build-verify.log
+            build/CheryControl_unsigned.ipa
+          if-no-files-found: warn
+
+      # ============ 模式 B：签名导出 IPA ============
+      - name: 检查签名 Secrets
+        if: ${{ inputs.sign == true }}
+        env:
+          P12_BASE64: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+        run: |
+          set -e
+          [ -n "$P12_BASE64" ] || { echo "::error::缺少 Secret IOS_CERTIFICATE_P12"; exit 1; }
+          [ -n "$P12_PASSWORD" ] || { echo "::error::缺少 Secret IOS_CERTIFICATE_PASSWORD"; exit 1; }
+          [ -n "$PROFILE_BASE64" ] || { echo "::error::缺少 Secret IOS_PROVISIONING_PROFILE"; exit 1; }
+          echo "签名材料齐全"
+
+      - name: 导入证书与描述文件
+        if: ${{ inputs.sign == true }}
+        env:
+          P12_BASE64: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+        run: |
+          set -euo pipefail
+
+          # 临时钥匙串（仅本次构建使用）
+          KEYCHAIN="build.keychain-db"
+          KC_PASS="temp-keychain-pass"
+          security create-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KC_PASS" "$KEYCHAIN"
+
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" \
+            -P "$P12_PASSWORD" -A -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KC_PASS" "$KEYCHAIN"
+
+          # 让 codesign 能找到这个钥匙串
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+          # 安装描述文件，并提取 UUID / Name / TeamID / Bundle ID
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/profile.plist")
+          TEAM_ID=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$RUNNER_TEMP/profile.plist")
+          APP_ID=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$RUNNER_TEMP/profile.plist")
+          PROFILE_BUNDLE_ID="${APP_ID#$TEAM_ID.}"
+
+          cp "$RUNNER_TEMP/profile.mobileprovision" \
+            "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+
+          {
+            echo "PROFILE_UUID=$PROFILE_UUID"
+            echo "PROFILE_NAME=$PROFILE_NAME"
+            echo "TEAM_ID=$TEAM_ID"
+            echo "PROFILE_BUNDLE_ID=$PROFILE_BUNDLE_ID"
+          } >> "$GITHUB_ENV"
+
+          echo "描述文件: $PROFILE_NAME"
+          echo "Team ID: $TEAM_ID"
+          echo "描述文件 Bundle ID: $PROFILE_BUNDLE_ID"
+
+      - name: 归档（archive）
+        if: ${{ inputs.sign == true }}
+        env:
+          INPUT_BUNDLE_ID: ${{ inputs.bundle_id }}
+        run: |
+          set -o pipefail
+          # 跨步骤重新解锁钥匙串，确保 codesign 能访问导入的证书
+          security unlock-keychain -p "temp-keychain-pass" build.keychain-db || true
+          # 未指定时使用描述文件里的 Bundle ID，保证与签名匹配
+          BUNDLE_ID="${INPUT_BUNDLE_ID:-$PROFILE_BUNDLE_ID}"
+          echo "BUNDLE_ID=$BUNDLE_ID" >> "$GITHUB_ENV"
+
+          xcodebuild -project "$PROJECT" -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/CheryControl.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE="$PROFILE_UUID" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            clean archive 2>&1 | tee build-archive.log
+
+      - name: 导出 IPA
+        if: ${{ inputs.sign == true }}
+        env:
+          EXPORT_METHOD: ${{ inputs.export_method }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>${EXPORT_METHOD}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key><string>${PROFILE_NAME}</string>
+            </dict>
+            <key>stripSwiftSymbols</key><true/>
+            <key>uploadSymbols</key><false/>
+            <key>compileBitcode</key><false/>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild -exportArchive \
+            -archivePath "$PWD/build/CheryControl.xcarchive" \
+            -exportPath "$PWD/build/ipa" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+          ls -lh "$PWD/build/ipa"
+
+      - name: 上传 IPA
+        if: ${{ inputs.sign == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: CheryControl-IPA
+          path: build/ipa/*.ipa
+          if-no-files-found: error

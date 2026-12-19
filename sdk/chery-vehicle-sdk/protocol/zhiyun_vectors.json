@@ -1,0 +1,166 @@
+{
+  "protocol": "zhiyun0300",
+  "cases": [
+    {
+      "action": "find_car",
+      "params": {},
+      "instruction": "1101",
+      "expected": {}
+    },
+    {
+      "action": "unlock",
+      "params": {},
+      "instruction": "1104",
+      "expected": {
+        "0002": 1
+      }
+    },
+    {
+      "action": "lock",
+      "params": {},
+      "instruction": "1104",
+      "expected": {
+        "0002": 0
+      }
+    },
+    {
+      "action": "engine_on",
+      "params": {
+        "minutes": 5
+      },
+      "instruction": "1103",
+      "expected": {
+        "0002": 1,
+        "300D": 5
+      }
+    },
+    {
+      "action": "engine_off",
+      "params": {},
+      "instruction": "1103",
+      "expected": {
+        "0002": 0
+      }
+    },
+    {
+      "action": "air_on",
+      "params": {
+        "temperature": 24,
+        "minutes": 5,
+        "air_type": 1
+      },
+      "instruction": "1105",
+      "expected": {
+        "0002": 1,
+        "3010": 1,
+        "3001": 240,
+        "300D": 5
+      }
+    },
+    {
+      "action": "air_temp",
+      "params": {
+        "temperature": 26,
+        "minutes": 5,
+        "air_type": 1
+      },
+      "instruction": "1105",
+      "expected": {
+        "0002": 1,
+        "3010": 1,
+        "3001": 260,
+        "300D": 5
+      }
+    },
+    {
+      "action": "air_off",
+      "params": {
+        "air_type": 1
+      },
+      "instruction": "1105",
+      "expected": {
+        "0002": 0,
+        "3010": 1,
+        "3001": 0
+      }
+    },
+    {
+      "action": "window_open",
+      "params": {},
+      "instruction": "1107",
+      "expected": {
+        "3011": 3
+      }
+    },
+    {
+      "action": "window_vent",
+      "params": {},
+      "instruction": "1107",
+      "expected": {
+        "3011": 1
+      }
+    },
+    {
+      "action": "window_close",
+      "params": {},
+      "instruction": "1107",
+      "expected": {
+        "3011": 0
+      }
+    },
+    {
+      "action": "sunroof_open",
+      "params": {},
+      "instruction": "1109",
+      "expected": {
+        "3017": 1,
+        "3025": 11
+      }
+    },
+    {
+      "action": "sunroof_vent",
+      "params": {
+        "sunroof_type": 1
+      },
+      "instruction": "1109",
+      "expected": {
+        "3017": 2,
+        "3025": 11,
+        "3026": 1
+      }
+    },
+    {
+      "action": "sunroof_close",
+      "params": {},
+      "instruction": "1109",
+      "expected": {
+        "3017": 0,
+        "3025": 11
+      }
+    },
+    {
+      "action": "electric_tailgate_open",
+      "params": {},
+      "instruction": "1108",
+      "expected": {
+        "3023": 1
+      }
+    },
+    {
+      "action": "electric_tailgate_close",
+      "params": {},
+      "instruction": "1108",
+      "expected": {
+        "3023": 0
+      }
+    },
+    {
+      "action": "trunk_unlock",
+      "params": {},
+      "instruction": "1106",
+      "expected": {
+        "0002": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,427 @@
+{
+  "protocols": [
+    "ntsp",
+    "dtsp",
+    "stsp",
+    "zhiyun0300",
+    "qq"
+  ],
+  "battery_mapping_keys": [
+    "voltage_field",
+    "voltage_unit",
+    "soc_field",
+    "warning_field",
+    "warning_active",
+    "warning_normal"
+  ],
+  "wheels": [
+    {
+      "position": "front_left",
+      "pressure": "lFrontTyre",
+      "kpa": "leftFrontTyrekPa",
+      "temperature": "lFrontTyreTemp",
+      "alarm": "lFrontTyreCall",
+      "low_alarm": "lFrontTyreLowCall",
+      "stsp_pressure": "lfbfPsi",
+      "stsp_temperature": "leftFrontTireTemperature"
+    },
+    {
+      "position": "front_right",
+      "pressure": "rFrontTyre",
+      "kpa": "rightFrontTyrekPa",
+      "temperature": "rFrontTyreTemp",
+      "alarm": "rFrontTyreCall",
+      "low_alarm": "rFrontTyreLowCall",
+      "stsp_pressure": "rhbfPsi",
+      "stsp_temperature": "rightFrontTireTemperature"
+    },
+    {
+      "position": "rear_left",
+      "pressure": "lRearTyre",
+      "kpa": "leftRearTyrekPa",
+      "temperature": "lRearTyreTemp",
+      "alarm": "lRearTyreCall",
+      "low_alarm": "lBackTyreLowCall",
+      "stsp_pressure": "lfatPsi",
+      "stsp_temperature": "leftBackTireTemperature"
+    },
+    {
+      "position": "rear_right",
+      "pressure": "rRearTyre",
+      "kpa": "rightRearTyrekPa",
+      "temperature": "rRearTyreTemp",
+      "alarm": "rRearTyreCall",
+      "low_alarm": "rBackTyreLowCall",
+      "stsp_pressure": "rhatPsi",
+      "stsp_temperature": "rightBackTireTemperature"
+    }
+  ],
+  "alarms": {
+    "0": {
+      "name": "normal",
+      "conditions": []
+    },
+    "1": {
+      "name": "rapid_loss",
+      "conditions": [
+        "rapid_loss"
+      ]
+    },
+    "2": {
+      "name": "low_pressure",
+      "conditions": [
+        "low_pressure"
+      ]
+    },
+    "3": {
+      "name": "high_pressure",
+      "conditions": [
+        "high_pressure"
+      ]
+    },
+    "4": {
+      "name": "high_temp",
+      "conditions": [
+        "high_temperature"
+      ]
+    },
+    "5": {
+      "name": "sensor_fault",
+      "conditions": [
+        "sensor_fault"
+      ]
+    },
+    "6": {
+      "name": "high_pressure_high_temp",
+      "conditions": [
+        "high_pressure",
+        "high_temperature"
+      ]
+    },
+    "7": {
+      "name": "low_pressure_high_temp",
+      "conditions": [
+        "low_pressure",
+        "high_temperature"
+      ]
+    },
+    "8": {
+      "name": "high_temp_sensor_fault",
+      "conditions": [
+        "high_temperature",
+        "sensor_fault"
+      ]
+    },
+    "9": {
+      "name": "low_pressure_sensor_fault",
+      "conditions": [
+        "low_pressure",
+        "sensor_fault"
+      ]
+    },
+    "10": {
+      "name": "low_pressure_high_temp_sensor_fault",
+      "conditions": [
+        "low_pressure",
+        "high_temperature",
+        "sensor_fault"
+      ]
+    },
+    "11": {
+      "name": "high_pressure_sensor_fault",
+      "conditions": [
+        "high_pressure",
+        "sensor_fault"
+      ]
+    },
+    "12": {
+      "name": "high_pressure_high_temp_2",
+      "conditions": [
+        "high_pressure",
+        "high_temperature"
+      ]
+    },
+    "13": {
+      "name": "rapid_loss_sensor_fault",
+      "conditions": [
+        "rapid_loss",
+        "sensor_fault"
+      ]
+    },
+    "14": {
+      "name": "rapid_loss_high_temp",
+      "conditions": [
+        "rapid_loss",
+        "high_temperature"
+      ]
+    },
+    "15": {
+      "name": "rapid_loss_high_temp_sensor_fault",
+      "conditions": [
+        "rapid_loss",
+        "high_temperature",
+        "sensor_fault"
+      ]
+    }
+  },
+  "protocol_alarms": {
+    "ntsp": {
+      "0": {
+        "name": "normal",
+        "conditions": []
+      },
+      "1": {
+        "name": "rapid_loss",
+        "conditions": [
+          "rapid_loss"
+        ]
+      },
+      "2": {
+        "name": "low_pressure",
+        "conditions": [
+          "low_pressure"
+        ]
+      },
+      "3": {
+        "name": "high_pressure",
+        "conditions": [
+          "high_pressure"
+        ]
+      },
+      "4": {
+        "name": "high_temp",
+        "conditions": [
+          "high_temperature"
+        ]
+      },
+      "5": {
+        "name": "sensor_fault",
+        "conditions": [
+          "sensor_fault"
+        ]
+      },
+      "6": {
+        "name": "high_pressure_high_temp",
+        "conditions": [
+          "high_pressure",
+          "high_temperature"
+        ]
+      },
+      "7": {
+        "name": "low_pressure_high_temp",
+        "conditions": [
+          "low_pressure",
+          "high_temperature"
+        ]
+      },
+      "8": {
+        "name": "high_temp_sensor_fault",
+        "conditions": [
+          "high_temperature",
+          "sensor_fault"
+        ]
+      },
+      "9": {
+        "name": "low_pressure_sensor_fault",
+        "conditions": [
+          "low_pressure",
+          "sensor_fault"
+        ]
+      },
+      "10": {
+        "name": "low_pressure_high_temp_sensor_fault",
+        "conditions": [
+          "low_pressure",
+          "high_temperature",
+          "sensor_fault"
+        ]
+      },
+      "11": {
+        "name": "high_pressure_sensor_fault",
+        "conditions": [
+          "high_pressure",
+          "sensor_fault"
+        ]
+      },
+      "12": {
+        "name": "high_pressure_high_temp_2",
+        "conditions": [
+          "high_pressure",
+          "high_temperature"
+        ]
+      },
+      "13": {
+        "name": "rapid_loss_sensor_fault",
+        "conditions": [
+          "rapid_loss",
+          "sensor_fault"
+        ]
+      },
+      "14": {
+        "name": "rapid_loss_high_temp",
+        "conditions": [
+          "rapid_loss",
+          "high_temperature"
+        ]
+      },
+      "15": {
+        "name": "rapid_loss_high_temp_sensor_fault",
+        "conditions": [
+          "rapid_loss",
+          "high_temperature",
+          "sensor_fault"
+        ]
+      }
+    },
+    "dtsp": {
+      "0": {
+        "name": "normal",
+        "conditions": []
+      },
+      "1": {
+        "name": "rapid_loss",
+        "conditions": [
+          "rapid_loss"
+        ]
+      },
+      "2": {
+        "name": "low_pressure",
+        "conditions": [
+          "low_pressure"
+        ]
+      },
+      "3": {
+        "name": "high_pressure",
+        "conditions": [
+          "high_pressure"
+        ]
+      },
+      "4": {
+        "name": "high_temp",
+        "conditions": [
+          "high_temperature"
+        ]
+      },
+      "5": {
+        "name": "sensor_fault",
+        "conditions": [
+          "sensor_fault"
+        ]
+      },
+      "6": {
+        "name": "high_pressure_high_temp",
+        "conditions": [
+          "high_pressure",
+          "high_temperature"
+        ]
+      },
+      "7": {
+        "name": "low_pressure_high_temp",
+        "conditions": [
+          "low_pressure",
+          "high_temperature"
+        ]
+      },
+      "8": {
+        "name": "high_temp_sensor_fault",
+        "conditions": [
+          "high_temperature",
+          "sensor_fault"
+        ]
+      },
+      "9": {
+        "name": "low_pressure_sensor_fault",
+        "conditions": [
+          "low_pressure",
+          "sensor_fault"
+        ]
+      },
+      "10": {
+        "name": "low_pressure_high_temp_sensor_fault",
+        "conditions": [
+          "low_pressure",
+          "high_temperature",
+          "sensor_fault"
+        ]
+      },
+      "11": {
+        "name": "high_pressure_sensor_fault",
+        "conditions": [
+          "high_pressure",
+          "sensor_fault"
+        ]
+      },
+      "12": {
+        "name": "high_pressure_high_temp_2",
+        "conditions": [
+          "high_pressure",
+          "high_temperature"
+        ]
+      },
+      "13": {
+        "name": "rapid_loss_sensor_fault",
+        "conditions": [
+          "rapid_loss",
+          "sensor_fault"
+        ]
+      },
+      "14": {
+        "name": "rapid_loss_high_temp",
+        "conditions": [
+          "rapid_loss",
+          "high_temperature"
+        ]
+      },
+      "15": {
+        "name": "rapid_loss_high_temp_sensor_fault",
+        "conditions": [
+          "rapid_loss",
+          "high_temperature",
+          "sensor_fault"
+        ]
+      }
+    },
+    "zhiyun0300": {
+      "0": {
+        "name": "normal",
+        "conditions": []
+      },
+      "1": {
+        "name": "abnormal",
+        "conditions": [
+          "abnormal"
+        ]
+      },
+      "2": {
+        "name": "abnormal",
+        "conditions": [
+          "abnormal"
+        ]
+      },
+      "3": {
+        "name": "abnormal",
+        "conditions": [
+          "abnormal"
+        ]
+      },
+      "4": {
+        "name": "abnormal",
+        "conditions": [
+          "abnormal"
+        ]
+      },
+      "5": {
+        "name": "abnormal",
+        "conditions": [
+          "abnormal"
+        ]
+      }
+    },
+    "stsp": {},
+    "qq": {}
+  },
+  "low_alarm_protocols": [
+    "ntsp",
+    "dtsp"
+  ]
+}

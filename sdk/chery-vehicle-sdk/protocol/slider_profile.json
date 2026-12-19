@@ -1,0 +1,12 @@
+{
+  "page_url": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+  "appkey": "FFFF0000000001824788",
+  "scene": "nc_register_h5",
+  "provider": "tencent",
+  "provider_app_id": "191544327",
+  "bridge_name": "spBridge",
+  "success_method": "sliderCaptcha",
+  "cancel_method": "dismiss",
+  "ttl_seconds": 300,
+  "max_message_bytes": 32768
+}

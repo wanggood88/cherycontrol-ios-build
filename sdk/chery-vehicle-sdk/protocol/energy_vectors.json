@@ -1,0 +1,20 @@
+{"cases":[
+ {"name":"hybrid_strings","state":{"electricitySurplus":"80","electricitymileage":"85","remainingCharge":"0"},"expected":{"battery_percent":80,"electric_range":85}},
+ {"name":"numbers","state":{"electricitySurplus":80,"electricitymileage":85},"expected":{"battery_percent":80,"electric_range":85}},
+ {"name":"empty_battery","state":{"electricitySurplus":"0","electricitymileage":0},"expected":{"battery_percent":0,"electric_range":0}},
+ {"name":"fractional","state":{"electricitySurplus":" 80.5 ","electricitymileage":"12.5"},"expected":{"battery_percent":80.5,"electric_range":12.5}},
+ {"name":"full_battery","state":{"electricitySurplus":100,"electricitymileage":"100"},"expected":{"battery_percent":100,"electric_range":100}},
+ {"name":"fuel_only","state":{"oilSurplus":"49","mileageSurplus":"621"},"expected":{"battery_percent":null,"electric_range":null}},
+ {"name":"not_charge_time","state":{"remainingCharge":"80","totalVoltage":"12.8"},"expected":{"battery_percent":null,"electric_range":null}},
+ {"name":"null","state":{"electricitySurplus":null,"electricitymileage":null},"expected":{"battery_percent":null,"electric_range":null}},
+ {"name":"bool","state":{"electricitySurplus":true,"electricitymileage":false},"expected":{"battery_percent":null,"electric_range":null}},
+ {"name":"negative","state":{"electricitySurplus":-1,"electricitymileage":"-1"},"expected":{"battery_percent":null,"electric_range":null}},
+ {"name":"percent_sentinel","state":{"electricitySurplus":"255","electricitymileage":"--"},"expected":{"battery_percent":null,"electric_range":null}},
+ {"name":"nonfinite_text","state":{"electricitySurplus":"NaN","electricitymileage":"Infinity"},"expected":{"battery_percent":null,"electric_range":null}},
+ {"name":"empty_text","state":{"electricitySurplus":"","electricitymileage":" "},"expected":{"battery_percent":null,"electric_range":null}},
+ {"name":"hex_sentinel","state":{"electricitySurplus":"ffff","electricitymileage":"ffff"},"expected":{"battery_percent":null,"electric_range":null}},
+ {"name":"nested_values","state":{"electricitySurplus":[],"electricitymileage":{}},"expected":{"battery_percent":null,"electric_range":null}},
+ {"name":"unsupported_percent","state":{"electricitySurplus":"101","electricitymileage":"22"},"expected":{"battery_percent":null,"electric_range":22}},
+ {"name":"not_number_coercion","state":{"electricitySurplus":"80%","electricitymileage":"85 km"},"expected":{"battery_percent":null,"electric_range":null}},
+ {"name":"no_exponent_text","state":{"electricitySurplus":"1e2","electricitymileage":"0x55"},"expected":{"battery_percent":null,"electric_range":null}}
+]}

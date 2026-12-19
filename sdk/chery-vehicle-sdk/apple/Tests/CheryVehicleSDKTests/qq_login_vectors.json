@@ -1,0 +1,58 @@
+{
+  "device_id": "synthetic-device",
+  "timestamp": "1700000000000",
+  "nonce": "0123456789",
+  "phone": "00000000000",
+  "code": "001234",
+  "image_code": "a0a0",
+  "encrypt_cases": [
+    {
+      "plain": "00000000000",
+      "encrypted": "agLWzHPKkyuWg6Vp/2coCA=="
+    },
+    {
+      "plain": "001234",
+      "encrypted": "gGzIj16iqVbO7cegi/zg/g=="
+    },
+    {
+      "plain": "测试中文",
+      "encrypted": "Ab5ICLgpdp0y0xhGpjNcZQ=="
+    },
+    {
+      "plain": "",
+      "encrypted": ""
+    }
+  ],
+  "requests": [
+    {
+      "name": "image",
+      "path": "/iapp/user/generateValidateCode",
+      "body": {
+        "phone": "agLWzHPKkyuWg6Vp/2coCA==",
+        "smsType": 3
+      },
+      "sign": "79D6695C3EDAAB346203F2A2BB9102A4"
+    },
+    {
+      "name": "sms",
+      "path": "/iapp/user/sms/send/withImage",
+      "body": {
+        "phone": "agLWzHPKkyuWg6Vp/2coCA==",
+        "type": 3,
+        "imageCode": "a0a0"
+      },
+      "sign": "469198F2CAF9085096A029B6588072A3"
+    },
+    {
+      "name": "login",
+      "path": "/iapp/user/loginWithBody2",
+      "body": {
+        "account": "agLWzHPKkyuWg6Vp/2coCA==",
+        "code": "gGzIj16iqVbO7cegi/zg/g==",
+        "loginType": "1"
+      },
+      "sign": "11C4DB732B78FDAC98D70ADE45D4931A"
+    }
+  ],
+  "signing_environment": "prd"
+}

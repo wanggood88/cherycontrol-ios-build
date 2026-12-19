@@ -1,0 +1,342 @@
+{
+  "state_cases": [
+    {
+      "name": "on_strings",
+      "raw": {
+        "time": "2026-01-01 12:00:00",
+        "online": "1",
+        "doorLock": "0",
+        "engineState": "1",
+        "airState": "1",
+        "odometer": "1234",
+        "oilSurplus": "49",
+        "mileageSurplus": "621",
+        "electricitySurplus": "80",
+        "electricitymileage": "85",
+        "vin": "LAAAAAAAAAAAAAAAA",
+        "lat": "0",
+        "lon": "0",
+        "unmappedField": "preserve-in-raw"
+      },
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "data_time": "2026-01-01 12:00:00",
+        "online": true,
+        "door_lock": "locked",
+        "engine": "on",
+        "air": "on",
+        "odometer": 1234,
+        "fuel_percent": 49,
+        "remaining_range": 621,
+        "battery_percent": 80,
+        "electric_range": 85
+      }
+    },
+    {
+      "name": "off_numeric_zero",
+      "raw": {
+        "online": 0,
+        "doorLock": 1,
+        "engineState": 0,
+        "airState": 0,
+        "odometer": 0,
+        "oilSurplus": 0,
+        "mileageSurplus": 0,
+        "electricitySurplus": 0,
+        "electricitymileage": 0
+      },
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "data_time": null,
+        "online": false,
+        "door_lock": "unlocked",
+        "engine": "off",
+        "air": "off",
+        "odometer": 0,
+        "fuel_percent": 0,
+        "remaining_range": 0,
+        "battery_percent": 0,
+        "electric_range": 0
+      }
+    },
+    {
+      "name": "numeric_double_flags",
+      "raw": {
+        "online": 1.0,
+        "doorLock": 0.0,
+        "engineState": 1.0,
+        "airState": 0.0
+      },
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "data_time": null,
+        "online": true,
+        "door_lock": "locked",
+        "engine": "on",
+        "air": "off",
+        "odometer": null,
+        "fuel_percent": null,
+        "remaining_range": null,
+        "battery_percent": null,
+        "electric_range": null
+      }
+    },
+    {
+      "name": "missing",
+      "raw": {},
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "data_time": null,
+        "online": null,
+        "door_lock": "unknown",
+        "engine": "unknown",
+        "air": "unknown",
+        "odometer": null,
+        "fuel_percent": null,
+        "remaining_range": null,
+        "battery_percent": null,
+        "electric_range": null
+      }
+    },
+    {
+      "name": "invalid",
+      "raw": {
+        "time": 0,
+        "online": "ffff",
+        "doorLock": "2",
+        "engineState": true,
+        "airState": false,
+        "odometer": "--",
+        "oilSurplus": "255",
+        "mileageSurplus": -1,
+        "electricitySurplus": true,
+        "electricitymileage": {}
+      },
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "data_time": null,
+        "online": null,
+        "door_lock": "unknown",
+        "engine": "unknown",
+        "air": "unknown",
+        "odometer": null,
+        "fuel_percent": null,
+        "remaining_range": null,
+        "battery_percent": null,
+        "electric_range": null
+      }
+    },
+    {
+      "name": "trim_and_fractional",
+      "raw": {
+        "time": " ",
+        "online": " 0 ",
+        "doorLock": " 1 ",
+        "airState": " 1 ",
+        "odometer": "12.5",
+        "oilSurplus": "50.5"
+      },
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "data_time": null,
+        "online": false,
+        "door_lock": "unlocked",
+        "engine": "unknown",
+        "air": "on",
+        "odometer": 12.5,
+        "fuel_percent": 50.5,
+        "remaining_range": null,
+        "battery_percent": null,
+        "electric_range": null
+      }
+    }
+  ],
+  "receipt_cases": [
+    {
+      "legacy_status": "succeeded",
+      "result": "0",
+      "message": "执行成功",
+      "raw": {},
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "status": "success",
+        "result_code": "0",
+        "message": "执行成功",
+        "data_time": null,
+        "succeeded": true,
+        "requires_vehicle_confirmation": false,
+        "vehicle_state": {
+          "schema_version": 1,
+          "protocol": "zhiyun0300",
+          "data_time": null,
+          "online": null,
+          "door_lock": "unknown",
+          "engine": "unknown",
+          "air": "unknown",
+          "odometer": null,
+          "fuel_percent": null,
+          "remaining_range": null,
+          "battery_percent": null,
+          "electric_range": null
+        }
+      }
+    },
+    {
+      "legacy_status": "failed",
+      "result": "1",
+      "message": "车辆拒绝执行",
+      "raw": {},
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "status": "failed",
+        "result_code": "1",
+        "message": "车辆拒绝执行",
+        "data_time": null,
+        "succeeded": false,
+        "requires_vehicle_confirmation": false,
+        "vehicle_state": {
+          "schema_version": 1,
+          "protocol": "zhiyun0300",
+          "data_time": null,
+          "online": null,
+          "door_lock": "unknown",
+          "engine": "unknown",
+          "air": "unknown",
+          "odometer": null,
+          "fuel_percent": null,
+          "remaining_range": null,
+          "battery_percent": null,
+          "electric_range": null
+        }
+      }
+    },
+    {
+      "legacy_status": "pending",
+      "result": "",
+      "message": "",
+      "raw": {},
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "status": "pending",
+        "result_code": "",
+        "message": "",
+        "data_time": null,
+        "succeeded": false,
+        "requires_vehicle_confirmation": false,
+        "vehicle_state": {
+          "schema_version": 1,
+          "protocol": "zhiyun0300",
+          "data_time": null,
+          "online": null,
+          "door_lock": "unknown",
+          "engine": "unknown",
+          "air": "unknown",
+          "odometer": null,
+          "fuel_percent": null,
+          "remaining_range": null,
+          "battery_percent": null,
+          "electric_range": null
+        }
+      }
+    },
+    {
+      "legacy_status": "requires_vehicle_confirmation",
+      "result": "5",
+      "message": "需要核对实车",
+      "raw": {},
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "status": "requires_vehicle_confirmation",
+        "result_code": "5",
+        "message": "需要核对实车",
+        "data_time": null,
+        "succeeded": false,
+        "requires_vehicle_confirmation": true,
+        "vehicle_state": {
+          "schema_version": 1,
+          "protocol": "zhiyun0300",
+          "data_time": null,
+          "online": null,
+          "door_lock": "unknown",
+          "engine": "unknown",
+          "air": "unknown",
+          "odometer": null,
+          "fuel_percent": null,
+          "remaining_range": null,
+          "battery_percent": null,
+          "electric_range": null
+        }
+      }
+    },
+    {
+      "legacy_status": "requires_vehicle_confirmation",
+      "result": "4",
+      "message": "天窗状态待确认",
+      "raw": {},
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "status": "requires_vehicle_confirmation",
+        "result_code": "4",
+        "message": "天窗状态待确认",
+        "data_time": null,
+        "succeeded": false,
+        "requires_vehicle_confirmation": true,
+        "vehicle_state": {
+          "schema_version": 1,
+          "protocol": "zhiyun0300",
+          "data_time": null,
+          "online": null,
+          "door_lock": "unknown",
+          "engine": "unknown",
+          "air": "unknown",
+          "odometer": null,
+          "fuel_percent": null,
+          "remaining_range": null,
+          "battery_percent": null,
+          "electric_range": null
+        }
+      }
+    },
+    {
+      "legacy_status": "unrecognized",
+      "result": "0",
+      "message": "",
+      "raw": {},
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "status": "pending",
+        "result_code": "0",
+        "message": "",
+        "data_time": null,
+        "succeeded": false,
+        "requires_vehicle_confirmation": false,
+        "vehicle_state": {
+          "schema_version": 1,
+          "protocol": "zhiyun0300",
+          "data_time": null,
+          "online": null,
+          "door_lock": "unknown",
+          "engine": "unknown",
+          "air": "unknown",
+          "odometer": null,
+          "fuel_percent": null,
+          "remaining_range": null,
+          "battery_percent": null,
+          "electric_range": null
+        }
+      }
+    }
+  ]
+}

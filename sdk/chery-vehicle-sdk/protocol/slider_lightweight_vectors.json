@@ -1,0 +1,22 @@
+{
+  "phone": "10000000000",
+  "native_sources": [
+    "chery-captcha://local/slider.html",
+    "https://appassets.androidplatform.net/assets/chery_slider.html",
+    "resource://rawfile/chery_slider.html"
+  ],
+  "loopback_source": "http://127.0.0.1:54321/chery_slider.html",
+  "invalid_sources": [
+    "https://evil.example/chery_slider.html",
+    "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+    "http://localhost:54321/chery_slider.html",
+    "http://127.0.0.1:99999/chery_slider.html",
+    "http://127.0.0.1:54321/chery_slider.html?x=1",
+    "https://appassets.androidplatform.net/assets/chery_slider.html/evil"
+  ],
+  "proof": {
+    "platform": 4,
+    "ticket": "synthetic-ticket",
+    "randstr": "synthetic-randstr"
+  }
+}

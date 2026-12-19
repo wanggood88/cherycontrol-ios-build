@@ -1,0 +1,1352 @@
+{
+  "valid": [
+    {
+      "feature": "rapid_cool",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "quickCoolDown",
+        "value": 2
+      }
+    },
+    {
+      "feature": "rapid_cool",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "quickCoolDown",
+        "value": 1
+      }
+    },
+    {
+      "feature": "rapid_heat",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "quickWarmUp",
+        "value": 2
+      }
+    },
+    {
+      "feature": "rapid_heat",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "quickWarmUp",
+        "value": 1
+      }
+    },
+    {
+      "feature": "air_clean",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "airConditionerClean",
+        "value": 2
+      }
+    },
+    {
+      "feature": "air_clean",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "airConditionerClean",
+        "value": 1
+      }
+    },
+    {
+      "feature": "high_temperature_sterilize",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "highTempKillGerms",
+        "value": 2
+      }
+    },
+    {
+      "feature": "high_temperature_sterilize",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "highTempKillGerms",
+        "value": 1
+      }
+    },
+    {
+      "feature": "green_cabin",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "GREENCABIN_AUTO",
+        "value": 2
+      }
+    },
+    {
+      "feature": "green_cabin",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "GREENCABIN_AUTO",
+        "value": 1
+      }
+    },
+    {
+      "feature": "pet_mode",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "REMOTE_DOG_MODE",
+        "value": 2
+      }
+    },
+    {
+      "feature": "pet_mode",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "REMOTE_DOG_MODE",
+        "value": 1
+      }
+    },
+    {
+      "feature": "sentinel_mode",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "REMOTE_SENTINE_MODE",
+        "value": 2
+      }
+    },
+    {
+      "feature": "sentinel_mode",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "REMOTE_SENTINE_MODE",
+        "value": 1
+      }
+    },
+    {
+      "feature": "defense_mode",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "REMOTE_DEFENSE_MODE",
+        "value": 2
+      }
+    },
+    {
+      "feature": "defense_mode",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "REMOTE_DEFENSE_MODE",
+        "value": 1
+      }
+    },
+    {
+      "feature": "camping_mode",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "REMOTE_CAMPING_MODE",
+        "value": 2
+      }
+    },
+    {
+      "feature": "camping_mode",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "REMOTE_CAMPING_MODE",
+        "value": 1
+      }
+    },
+    {
+      "feature": "vehicle_power",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "POWER_ON_OFF",
+        "value": 2
+      }
+    },
+    {
+      "feature": "vehicle_power",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "POWER_ON_OFF",
+        "value": 1
+      }
+    },
+    {
+      "feature": "phev_power",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "POWER_PHEV",
+        "value": 2
+      }
+    },
+    {
+      "feature": "phev_power",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "POWER_PHEV",
+        "value": 1
+      }
+    },
+    {
+      "feature": "air_purifier",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "AirPurifier",
+        "value": 1
+      }
+    },
+    {
+      "feature": "air_purifier",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "AirPurifier",
+        "value": 2
+      }
+    },
+    {
+      "feature": "charging_flap",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "ELECTRIC_OUTER_PORT",
+        "value": 1
+      }
+    },
+    {
+      "feature": "charging_flap",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "ELECTRIC_OUTER_PORT",
+        "value": 0
+      }
+    },
+    {
+      "feature": "charging_port_lock",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "ELE_LOCK_CHARGING_PORT_CONTROL",
+        "value": 1
+      }
+    },
+    {
+      "feature": "charging_port_lock",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "ELE_LOCK_CHARGING_PORT_CONTROL",
+        "value": 0
+      }
+    },
+    {
+      "feature": "nap_mode",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "REMOTE_CAMPING_MODE",
+        "value": 1
+      }
+    },
+    {
+      "feature": "nap_mode",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "REMOTE_CAMPING_MODE",
+        "value": 0
+      }
+    },
+    {
+      "feature": "battery_preheat",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "BATTERY_BAG_HEAT",
+        "preOutTime": 0
+      }
+    },
+    {
+      "feature": "battery_preheat",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "BATTERY_BAG_HEAT",
+        "preOutTime": 1
+      }
+    },
+    {
+      "feature": "charge_limit",
+      "params": {
+        "soc": 80
+      },
+      "command": {
+        "code": "CHARGE_TYPE",
+        "value": 2,
+        "extCmd": [
+          {
+            "code": "CHARGETYPE_SOC",
+            "value": 80
+          }
+        ]
+      }
+    },
+    {
+      "feature": "charge_schedule",
+      "params": {
+        "enabled": 1,
+        "repeat": 0,
+        "start_minute": 1380,
+        "duration_minutes": 120
+      },
+      "command": {
+        "code": "CHARGE_TYPE",
+        "value": 1,
+        "extCmd": [
+          {
+            "code": "CHARGE_START",
+            "value": "000000230000"
+          },
+          {
+            "code": "CHARGE_END",
+            "value": "000000010000"
+          },
+          {
+            "code": "CHARGE_CYCLE",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "feature": "charge_schedule",
+      "params": {
+        "enabled": 0,
+        "repeat": 1,
+        "soc": 90
+      },
+      "command": {
+        "code": "CHARGE_TYPE",
+        "value": 2,
+        "extCmd": [
+          {
+            "code": "CHARGETYPE_SOC",
+            "value": 90
+          },
+          {
+            "code": "CHARGE_CYCLE",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "feature": "travel_schedule",
+      "params": {
+        "enabled": 1,
+        "task_id": 2,
+        "start_minute": 510,
+        "cycle": "1-3-5"
+      },
+      "command": {
+        "code": "RESERVATION_TRAVEL_CONTROL",
+        "value": "",
+        "extCmd": [
+          {
+            "code": "TRAVEL_SWITCH",
+            "value": 1
+          },
+          {
+            "code": "TASK_ID_AIR",
+            "value": 2
+          },
+          {
+            "code": "HOUR_TIME",
+            "value": 8
+          },
+          {
+            "code": "MINUTE_TIME",
+            "value": 30
+          },
+          {
+            "code": "REPEAT_TYPE",
+            "value": "1-3-5"
+          }
+        ]
+      }
+    },
+    {
+      "feature": "travel_schedule",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "RESERVATION_TRAVEL_CONTROL",
+        "value": "",
+        "extCmd": [
+          {
+            "code": "TRAVEL_SWITCH",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": 1,
+        "mode": 1
+      },
+      "command": {
+        "code": "LIGHT_SHOW_MODEL",
+        "value": 0
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": 1,
+        "mode": 2
+      },
+      "command": {
+        "code": "LIGHT_SHOW_MODEL",
+        "value": 1
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": 1,
+        "mode": 3
+      },
+      "command": {
+        "code": "LIGHT_SHOW_MODEL",
+        "value": 2
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "LIGHT_SHOW_MODEL",
+        "value": 3
+      }
+    },
+    {
+      "feature": "low_beam",
+      "params": {
+        "enabled": 0
+      },
+      "command": {
+        "code": "Light",
+        "extCmd": [
+          {
+            "code": "DippedHlight",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "feature": "low_beam",
+      "params": {
+        "enabled": 1
+      },
+      "command": {
+        "code": "Light",
+        "extCmd": [
+          {
+            "code": "DippedHlight",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "feature": "vehicle_inspection",
+      "params": {},
+      "command": {
+        "code": "EXAM_CHECKUP"
+      }
+    },
+    {
+      "feature": "remote_start",
+      "params": {},
+      "command": {
+        "code": "REMOTE_START_UP",
+        "value": 0
+      }
+    },
+    {
+      "feature": "cab_overheat",
+      "params": {
+        "switch_state": 1,
+        "temperature": "40"
+      },
+      "command": {
+        "code": "CAB_OVERHEAT_PROTECTION_MODE",
+        "value": 1,
+        "extCmd": [
+          {
+            "code": "OVERHEAT_PROTECTION_TEMPERATURE",
+            "value": "40"
+          }
+        ]
+      }
+    },
+    {
+      "feature": "cab_overheat",
+      "params": {
+        "switch_state": 0
+      },
+      "command": {
+        "code": "CAB_OVERHEAT_PROTECTION_MODE",
+        "value": 0,
+        "extCmd": []
+      }
+    },
+    {
+      "feature": "power_doors",
+      "params": {
+        "left_front": 1,
+        "right_front": 0,
+        "left_rear": 0,
+        "right_rear": 0
+      },
+      "command": {
+        "code": "REMOTE_CONTROL_DOOR",
+        "value": "",
+        "extCmd": [
+          {
+            "code": "LEFT_FRONT_DOOR",
+            "value": 1
+          },
+          {
+            "code": "RIGHT_FRONT_DOOR",
+            "value": 0
+          },
+          {
+            "code": "LEFT_AFTER_DOOR",
+            "value": 0
+          },
+          {
+            "code": "RIGHT_AFTER_DOOR",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "feature": "scene_control",
+      "params": {
+        "requests_json": "[{\"type\":1,\"value\":0}]",
+        "changes_json": "[{\"serialNo\":\"synthetic\",\"changeStatus\":\"1\"}]"
+      },
+      "command": {
+        "code": "SCENE_INSTRUCT_CONTROL_V2",
+        "value": "",
+        "extCmd": [
+          {
+            "code": "SCENE_PARAM_LIST_V2",
+            "value": "[{\"type\":1,\"value\":0}]"
+          },
+          {
+            "code": "SCENE_CHANGE_LIST_V2",
+            "value": "[{\"serialNo\":\"synthetic\",\"changeStatus\":\"1\"}]"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "feature": "rapid_cool",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "rapid_cool",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "rapid_cool",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "rapid_cool",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "rapid_heat",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "rapid_heat",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "rapid_heat",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "rapid_heat",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "air_clean",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "air_clean",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "air_clean",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "air_clean",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "high_temperature_sterilize",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "high_temperature_sterilize",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "high_temperature_sterilize",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "high_temperature_sterilize",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "green_cabin",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "green_cabin",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "green_cabin",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "green_cabin",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "pet_mode",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "pet_mode",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "pet_mode",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "pet_mode",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "sentinel_mode",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "sentinel_mode",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "sentinel_mode",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "sentinel_mode",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "defense_mode",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "defense_mode",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "defense_mode",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "defense_mode",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "camping_mode",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "camping_mode",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "camping_mode",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "camping_mode",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "vehicle_power",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "vehicle_power",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "vehicle_power",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "vehicle_power",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "phev_power",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "phev_power",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "phev_power",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "phev_power",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "air_purifier",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "air_purifier",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "air_purifier",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "air_purifier",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "charging_flap",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "charging_flap",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "charging_flap",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "charging_flap",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "charging_port_lock",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "charging_port_lock",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "charging_port_lock",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "charging_port_lock",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "nap_mode",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "nap_mode",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "nap_mode",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "nap_mode",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "battery_preheat",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "battery_preheat",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "battery_preheat",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "battery_preheat",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "charge_limit",
+      "params": {
+        "soc": 80,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "charge_limit",
+      "params": {
+        "soc": null
+      }
+    },
+    {
+      "feature": "charge_schedule",
+      "params": {
+        "enabled": 1,
+        "repeat": 0,
+        "start_minute": 1380,
+        "duration_minutes": 120,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "charge_schedule",
+      "params": {
+        "enabled": null,
+        "repeat": 0,
+        "start_minute": 1380,
+        "duration_minutes": 120
+      }
+    },
+    {
+      "feature": "charge_schedule",
+      "params": {
+        "enabled": 0,
+        "repeat": 1,
+        "soc": 90,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "charge_schedule",
+      "params": {
+        "enabled": null,
+        "repeat": 1,
+        "soc": 90
+      }
+    },
+    {
+      "feature": "travel_schedule",
+      "params": {
+        "enabled": 1,
+        "task_id": 2,
+        "start_minute": 510,
+        "cycle": "1-3-5",
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "travel_schedule",
+      "params": {
+        "enabled": null,
+        "task_id": 2,
+        "start_minute": 510,
+        "cycle": "1-3-5"
+      }
+    },
+    {
+      "feature": "travel_schedule",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "travel_schedule",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": 1,
+        "mode": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": null,
+        "mode": 1
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": 1,
+        "mode": 2,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": null,
+        "mode": 2
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": 1,
+        "mode": 3,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": null,
+        "mode": 3
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "low_beam",
+      "params": {
+        "enabled": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "low_beam",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "low_beam",
+      "params": {
+        "enabled": 1,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "low_beam",
+      "params": {
+        "enabled": null
+      }
+    },
+    {
+      "feature": "vehicle_inspection",
+      "params": {
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "remote_start",
+      "params": {
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "cab_overheat",
+      "params": {
+        "switch_state": 1,
+        "temperature": "40",
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "cab_overheat",
+      "params": {
+        "switch_state": null,
+        "temperature": "40"
+      }
+    },
+    {
+      "feature": "cab_overheat",
+      "params": {
+        "switch_state": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "cab_overheat",
+      "params": {
+        "switch_state": null
+      }
+    },
+    {
+      "feature": "power_doors",
+      "params": {
+        "left_front": 1,
+        "right_front": 0,
+        "left_rear": 0,
+        "right_rear": 0,
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "power_doors",
+      "params": {
+        "left_front": null,
+        "right_front": 0,
+        "left_rear": 0,
+        "right_rear": 0
+      }
+    },
+    {
+      "feature": "scene_control",
+      "params": {
+        "requests_json": "[{\"type\":1,\"value\":0}]",
+        "changes_json": "[{\"serialNo\":\"synthetic\",\"changeStatus\":\"1\"}]",
+        "vin": "override"
+      }
+    },
+    {
+      "feature": "scene_control",
+      "params": {
+        "requests_json": null,
+        "changes_json": "[{\"serialNo\":\"synthetic\",\"changeStatus\":\"1\"}]"
+      }
+    },
+    {
+      "feature": "rapid_cool",
+      "params": {
+        "enabled": true
+      }
+    },
+    {
+      "feature": "rapid_cool",
+      "params": {
+        "enabled": "1"
+      }
+    },
+    {
+      "feature": "charge_limit",
+      "params": {
+        "soc": 101
+      }
+    },
+    {
+      "feature": "charge_schedule",
+      "params": {
+        "enabled": 1,
+        "repeat": 0,
+        "start_minute": 1440,
+        "duration_minutes": 60
+      }
+    },
+    {
+      "feature": "travel_schedule",
+      "params": {
+        "enabled": 1,
+        "start_minute": 1,
+        "cycle": "1-1"
+      }
+    },
+    {
+      "feature": "travel_schedule",
+      "params": {
+        "enabled": 1,
+        "start_minute": 1,
+        "cycle": "0-1"
+      }
+    },
+    {
+      "feature": "scene_control",
+      "params": {
+        "requests_json": "[]",
+        "changes_json": "[]"
+      }
+    },
+    {
+      "feature": "scene_control",
+      "params": {
+        "requests_json": "[{\"type\":true,\"value\":1}]",
+        "changes_json": "[]"
+      }
+    },
+    {
+      "feature": "scene_control",
+      "params": {
+        "requests_json": "[{\"type\":1,\"value\":1,\"extra\":2}]",
+        "changes_json": "[]"
+      }
+    },
+    {
+      "feature": "external_discharge",
+      "params": {
+        "enabled": 1
+      }
+    },
+    {
+      "feature": "air_schedule",
+      "params": {}
+    },
+    {
+      "feature": "welcome_light",
+      "params": {
+        "enabled": 0,
+        "mode": 1
+      }
+    },
+    {
+      "feature": "remote_start",
+      "params": {
+        "enabled": 0
+      }
+    }
+  ]
+}

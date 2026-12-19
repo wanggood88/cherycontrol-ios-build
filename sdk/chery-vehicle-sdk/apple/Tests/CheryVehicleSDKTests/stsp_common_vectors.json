@@ -1,0 +1,263 @@
+{
+  "controls": [
+    {
+      "action": "find_car",
+      "params": {
+        "controlType": 1
+      },
+      "command": {
+        "code": "FindCar",
+        "value": 0
+      }
+    },
+    {
+      "action": "find_car",
+      "params": {
+        "controlType": 2
+      },
+      "command": {
+        "code": "FindCar",
+        "value": 1
+      }
+    },
+    {
+      "action": "find_car",
+      "params": {
+        "controlType": 3
+      },
+      "command": {
+        "code": "FindCar",
+        "value": 2
+      }
+    },
+    {
+      "action": "sunroof",
+      "params": {
+        "controlType": "0",
+        "skylightType": "0"
+      },
+      "command": {
+        "code": "SkyWindow",
+        "value": 1
+      }
+    },
+    {
+      "action": "sunroof",
+      "params": {
+        "controlType": "1",
+        "skylightType": "0"
+      },
+      "command": {
+        "code": "SkyWindow",
+        "value": 0
+      }
+    },
+    {
+      "action": "sunroof",
+      "params": {
+        "controlType": "2",
+        "skylightType": "0"
+      },
+      "command": {
+        "code": "SkyWindow",
+        "value": 3
+      }
+    },
+    {
+      "action": "charge_start_stop_control",
+      "params": {
+        "controlType": "0"
+      },
+      "command": {
+        "code": "CHARGE_TYPE",
+        "value": 0
+      }
+    },
+    {
+      "action": "charge_start_stop_control",
+      "params": {
+        "controlType": "1"
+      },
+      "command": {
+        "code": "CHARGE_TYPE",
+        "value": 2
+      }
+    },
+    {
+      "action": "steering_wheel_control",
+      "params": {
+        "controlType": "0"
+      },
+      "command": {
+        "code": "STEERING_WHEEL_HEATING",
+        "value": 2,
+        "extCmd": [
+          {
+            "code": "STEERING_WHEEL_HEATING_TEMPT",
+            "value": 0
+          },
+          {
+            "code": "HEATING_GEAR_TEMPT",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "action": "steering_wheel_control",
+      "params": {
+        "controlType": "1"
+      },
+      "command": {
+        "code": "STEERING_WHEEL_HEATING",
+        "value": 1,
+        "extCmd": [
+          {
+            "code": "STEERING_WHEEL_HEATING_TEMPT",
+            "value": 0
+          },
+          {
+            "code": "HEATING_GEAR_TEMPT",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "action": "steering_wheel_control",
+      "params": {
+        "controlType": "1",
+        "level": 2
+      },
+      "command": {
+        "code": "STEERING_WHEEL_HEATING",
+        "value": 1,
+        "extCmd": [
+          {
+            "code": "STEERING_WHEEL_HEATING_TEMPT",
+            "value": 0
+          },
+          {
+            "code": "HEATING_GEAR_TEMPT",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "action": "air",
+      "params": {
+        "frontDefrosting": "0"
+      },
+      "command": {
+        "code": "DEFROSTING",
+        "value": 2
+      }
+    },
+    {
+      "action": "air",
+      "params": {
+        "frontDefrosting": "1"
+      },
+      "command": {
+        "code": "DEFROSTING",
+        "value": 1
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "action": "sunroof",
+      "params": {
+        "controlType": "1",
+        "skylightType": "1"
+      }
+    },
+    {
+      "action": "sunroof",
+      "params": {
+        "controlType": "1",
+        "skylightType": "0",
+        "skylightPosition": "50"
+      }
+    },
+    {
+      "action": "find_car",
+      "params": {
+        "controlType": 4
+      }
+    },
+    {
+      "action": "find_car",
+      "params": {
+        "controlType": "1"
+      }
+    },
+    {
+      "action": "charge_start_stop_control",
+      "params": {
+        "controlType": "2"
+      }
+    },
+    {
+      "action": "steering_wheel_control",
+      "params": {
+        "controlType": "1",
+        "times": 5
+      }
+    },
+    {
+      "action": "steering_wheel_control",
+      "params": {
+        "controlType": "1",
+        "level": -1
+      }
+    },
+    {
+      "action": "air",
+      "params": {
+        "frontDefrosting": "1",
+        "airControlType": "1"
+      }
+    },
+    {
+      "action": "air",
+      "params": {
+        "frontDefrosting": "2"
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "funs": [
+        {
+          "cmdCode": "00623"
+        },
+        {
+          "cmdCode": "00749"
+        }
+      ]
+    },
+    {
+      "funs": []
+    },
+    {
+      "funs": [
+        {
+          "cmdCode": "00623"
+        },
+        {
+          "cmdCode": "00623"
+        }
+      ]
+    },
+    {
+      "funs": [
+        {
+          "cmdCode": 623
+        }
+      ]
+    },
+    null
+  ]
+}

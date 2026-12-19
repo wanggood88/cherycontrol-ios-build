@@ -1,0 +1,60 @@
+{
+  "sunroof": {
+    "remote": [
+      "209"
+    ],
+    "stsp_remote": [
+      "00714"
+    ],
+    "ble": [
+      "1130"
+    ],
+    "remote_actions": {
+      "open": "20901",
+      "vent": "20902",
+      "close": "20903"
+    },
+    "ble_actions": {
+      "open": "113001",
+      "vent": "113002",
+      "close": "113003"
+    },
+    "sdk_platforms": [
+      "0",
+      "2"
+    ]
+  },
+  "electric_tailgate": {
+    "remote": [
+      "207"
+    ],
+    "stsp_remote": [
+      "00717"
+    ],
+    "ble": [
+      "1127"
+    ],
+    "remote_actions": {
+      "open": "20701",
+      "close": "20702"
+    },
+    "ble_actions": {},
+    "sdk_platforms": [
+      "0",
+      "1",
+      "2"
+    ]
+  },
+  "trunk_unlock": {
+    "remote": [
+      "20502"
+    ],
+    "stsp_remote": [],
+    "ble": [
+      "100902"
+    ],
+    "remote_actions": {},
+    "ble_actions": {},
+    "sdk_platforms": []
+  }
+}

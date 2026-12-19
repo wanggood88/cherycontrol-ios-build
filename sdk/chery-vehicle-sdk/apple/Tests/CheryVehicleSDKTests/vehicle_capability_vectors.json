@@ -1,0 +1,1364 @@
+{
+  "path_cases": [
+    {
+      "body": {
+        "authoriy": {
+          "id": "-2",
+          "state": "0",
+          "children": [
+            {
+              "id": "2",
+              "state": "1",
+              "children": [
+                {
+                  "id": "205",
+                  "state": "1",
+                  "children": [
+                    {
+                      "id": "20502",
+                      "state": "1"
+                    }
+                  ]
+                },
+                {
+                  "id": "207",
+                  "state": "1",
+                  "children": [
+                    {
+                      "id": "20701",
+                      "state": "1"
+                    },
+                    {
+                      "id": "20702",
+                      "state": "0"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "path": [
+        "2",
+        "205",
+        "20502"
+      ],
+      "expected": true
+    },
+    {
+      "body": {
+        "authoriy": {
+          "id": "-2",
+          "state": "0",
+          "children": [
+            {
+              "id": "2",
+              "state": "1",
+              "children": [
+                {
+                  "id": "205",
+                  "state": "1",
+                  "children": [
+                    {
+                      "id": "20502",
+                      "state": "1"
+                    }
+                  ]
+                },
+                {
+                  "id": "207",
+                  "state": "1",
+                  "children": [
+                    {
+                      "id": "20701",
+                      "state": "1"
+                    },
+                    {
+                      "id": "20702",
+                      "state": "0"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "path": [
+        "2",
+        "207",
+        "20701"
+      ],
+      "expected": true
+    },
+    {
+      "body": {
+        "authoriy": {
+          "id": "-2",
+          "state": "0",
+          "children": [
+            {
+              "id": "2",
+              "state": "1",
+              "children": [
+                {
+                  "id": "205",
+                  "state": "1",
+                  "children": [
+                    {
+                      "id": "20502",
+                      "state": "1"
+                    }
+                  ]
+                },
+                {
+                  "id": "207",
+                  "state": "1",
+                  "children": [
+                    {
+                      "id": "20701",
+                      "state": "1"
+                    },
+                    {
+                      "id": "20702",
+                      "state": "0"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "path": [
+        "2",
+        "207",
+        "20702"
+      ],
+      "expected": false
+    },
+    {
+      "body": {
+        "authoriy": {
+          "id": "-2",
+          "state": "0",
+          "children": [
+            {
+              "id": "2",
+              "state": "1",
+              "children": [
+                {
+                  "id": "205",
+                  "state": "1",
+                  "children": [
+                    {
+                      "id": "20502",
+                      "state": "1"
+                    }
+                  ]
+                },
+                {
+                  "id": "207",
+                  "state": "1",
+                  "children": [
+                    {
+                      "id": "20701",
+                      "state": "1"
+                    },
+                    {
+                      "id": "20702",
+                      "state": "0"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "path": [
+        "2",
+        "207",
+        "missing"
+      ],
+      "expected": null
+    },
+    {
+      "body": {
+        "authoriy": {
+          "children": [
+            {
+              "id": "2",
+              "state": "0"
+            }
+          ]
+        }
+      },
+      "path": [
+        "2",
+        "207",
+        "20701"
+      ],
+      "expected": false
+    },
+    {
+      "body": {},
+      "path": [
+        "2"
+      ],
+      "expected": null
+    },
+    {
+      "body": {
+        "authoriy": {
+          "children": [
+            {
+              "id": "12",
+              "state": "0"
+            }
+          ]
+        }
+      },
+      "path": [
+        "2"
+      ],
+      "expected": null
+    },
+    {
+      "body": {
+        "authoriy": {
+          "children": [
+            {
+              "id": "2",
+              "state": "1"
+            },
+            {
+              "id": "2",
+              "state": "0"
+            }
+          ]
+        }
+      },
+      "path": [
+        "2"
+      ],
+      "expected": null
+    },
+    {
+      "body": {
+        "authoriy": {
+          "children": [
+            {
+              "id": "2",
+              "state": true
+            }
+          ]
+        }
+      },
+      "path": [
+        "2"
+      ],
+      "expected": null
+    },
+    {
+      "body": {
+        "authoriy": {
+          "children": [
+            {
+              "id": 2,
+              "state": 1,
+              "children": [
+                {
+                  "id": 207,
+                  "state": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "path": [
+        "2",
+        "207"
+      ],
+      "expected": true
+    },
+    {
+      "body": {
+        "authoriy": {
+          "children": "invalid"
+        }
+      },
+      "path": [
+        "2"
+      ],
+      "expected": null
+    },
+    {
+      "body": {
+        "authoriy": {
+          "children": [
+            {
+              "id": 1e+30,
+              "state": "1"
+            }
+          ]
+        }
+      },
+      "path": [
+        "1000000000000000000000000000000"
+      ],
+      "expected": null
+    }
+  ],
+  "listed_cases": [
+    {
+      "body": [
+        {
+          "id": "207"
+        }
+      ],
+      "id": "207",
+      "expected": true
+    },
+    {
+      "body": [
+        {
+          "id": "00717"
+        }
+      ],
+      "id": "00717",
+      "expected": true
+    },
+    {
+      "body": [
+        {
+          "id": "403"
+        }
+      ],
+      "id": "207",
+      "expected": false
+    },
+    {
+      "body": [],
+      "id": "207",
+      "expected": null
+    },
+    {
+      "body": [
+        {
+          "code": "V_C_207"
+        }
+      ],
+      "id": "207",
+      "expected": null
+    },
+    {
+      "body": [
+        {
+          "id": "207"
+        },
+        {
+          "id": "207"
+        }
+      ],
+      "id": "207",
+      "expected": null
+    }
+  ],
+  "profile_cases": [
+    {
+      "vehicle": {
+        "engineType": "3",
+        "supportControl": true
+      },
+      "protocol": "zhiyun0300",
+      "permissions": {
+        "authoriy": {
+          "id": "-2",
+          "state": "0",
+          "children": [
+            {
+              "id": "2",
+              "state": "1",
+              "children": [
+                {
+                  "id": "205",
+                  "state": "1",
+                  "children": [
+                    {
+                      "id": "20502",
+                      "state": "1"
+                    }
+                  ]
+                },
+                {
+                  "id": "207",
+                  "state": "1",
+                  "children": [
+                    {
+                      "id": "20701",
+                      "state": "1"
+                    },
+                    {
+                      "id": "20702",
+                      "state": "0"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "powertrain": "fuel",
+        "powertrain_field": "engineType",
+        "powertrain_code": "3",
+        "supports_remote_control": true,
+        "trunk_unlock_authorized": true,
+        "electric_tailgate_control_listed": true,
+        "electric_tailgate_open_authorized": true,
+        "electric_tailgate_close_authorized": false,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "engineType": "1"
+      },
+      "protocol": "zhiyun0300",
+      "permissions": {
+        "authoriy": {
+          "children": [
+            {
+              "id": "2",
+              "state": "0"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "powertrain": "electric",
+        "powertrain_field": "engineType",
+        "powertrain_code": "1",
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": false,
+        "electric_tailgate_control_listed": false,
+        "electric_tailgate_open_authorized": false,
+        "electric_tailgate_close_authorized": false,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "engineType": 2
+      },
+      "protocol": "zhiyun0300",
+      "permissions": {},
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "powertrain": "hybrid",
+        "powertrain_field": "engineType",
+        "powertrain_code": "2",
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": null,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "engineType": "99"
+      },
+      "protocol": "zhiyun0300",
+      "permissions": null,
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "powertrain": "unknown",
+        "powertrain_field": "engineType",
+        "powertrain_code": "99",
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": null,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "powerType": 2,
+        "supportControl": true
+      },
+      "protocol": "chery",
+      "permissions": [
+        {
+          "id": "207"
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "hybrid",
+        "powertrain_field": "powerType",
+        "powertrain_code": "2",
+        "supports_remote_control": true,
+        "trunk_unlock_authorized": false,
+        "electric_tailgate_control_listed": true,
+        "electric_tailgate_open_authorized": false,
+        "electric_tailgate_close_authorized": false,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": false,
+        "trip_management_authorized": false,
+        "trip_settings_authorized": false
+      }
+    },
+    {
+      "vehicle": {
+        "powerType": "3"
+      },
+      "protocol": "chery",
+      "permissions": [
+        {
+          "id": "00717"
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "fuel",
+        "powertrain_field": "powerType",
+        "powertrain_code": "3",
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": true,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "powerType": 1,
+        "supportControl": 1
+      },
+      "protocol": "chery",
+      "permissions": [],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "unknown",
+        "powertrain_field": "powerType",
+        "powertrain_code": "1",
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": null,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "powerType": 3,
+        "supportControl": false
+      },
+      "protocol": "chery",
+      "permissions": [
+        {
+          "id": "403"
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "fuel",
+        "powertrain_field": "powerType",
+        "powertrain_code": "3",
+        "supports_remote_control": false,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": false,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "powerType": true
+      },
+      "protocol": "chery",
+      "permissions": null,
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "unknown",
+        "powertrain_field": "powerType",
+        "powertrain_code": null,
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": null,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "powerType": "2",
+        "engineType": "3"
+      },
+      "protocol": "chery",
+      "permissions": [],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "hybrid",
+        "powertrain_field": "powerType",
+        "powertrain_code": "2",
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": null,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "powerType": "2",
+        "engineType": "3"
+      },
+      "protocol": "zhiyun0300",
+      "permissions": {},
+      "expected": {
+        "schema_version": 1,
+        "protocol": "zhiyun0300",
+        "powertrain": "fuel",
+        "powertrain_field": "engineType",
+        "powertrain_code": "3",
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": null,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {},
+      "protocol": "chery",
+      "permissions": null,
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "unknown",
+        "powertrain_field": "powerType",
+        "powertrain_code": null,
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": null,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "powerType": 1e+30
+      },
+      "protocol": "chery",
+      "permissions": null,
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "unknown",
+        "powertrain_field": "powerType",
+        "powertrain_code": null,
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": null,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "powerType": 2,
+        "supportControl": true,
+        "platform": 0
+      },
+      "protocol": "chery",
+      "permissions": [
+        {
+          "id": "207"
+        },
+        {
+          "id": "20502"
+        },
+        {
+          "id": "20701"
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "hybrid",
+        "powertrain_field": "powerType",
+        "powertrain_code": "2",
+        "supports_remote_control": true,
+        "trunk_unlock_authorized": true,
+        "electric_tailgate_control_listed": true,
+        "electric_tailgate_open_authorized": true,
+        "electric_tailgate_close_authorized": false,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": false,
+        "trip_management_authorized": false,
+        "trip_settings_authorized": false
+      }
+    },
+    {
+      "vehicle": {
+        "powerType": 3,
+        "supportControl": false,
+        "platform": 0
+      },
+      "protocol": "chery",
+      "permissions": [
+        {
+          "id": "403"
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "fuel",
+        "powertrain_field": "powerType",
+        "powertrain_code": "3",
+        "supports_remote_control": false,
+        "trunk_unlock_authorized": false,
+        "electric_tailgate_control_listed": false,
+        "electric_tailgate_open_authorized": false,
+        "electric_tailgate_close_authorized": false,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": false,
+        "trip_management_authorized": false,
+        "trip_settings_authorized": false
+      }
+    },
+    {
+      "vehicle": {
+        "platform": 1
+      },
+      "protocol": "chery",
+      "permissions": [
+        {
+          "id": "105"
+        },
+        {
+          "id": "40301"
+        },
+        {
+          "id": "40704"
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "unknown",
+        "powertrain_field": "powerType",
+        "powertrain_code": null,
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": false,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": true,
+        "trip_management_authorized": true,
+        "trip_settings_authorized": true
+      }
+    },
+    {
+      "vehicle": {
+        "platform": 1
+      },
+      "protocol": "chery",
+      "permissions": [],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "unknown",
+        "powertrain_field": "powerType",
+        "powertrain_code": null,
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": null,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "platform": 1
+      },
+      "protocol": "chery",
+      "permissions": [
+        {
+          "id": "105"
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "unknown",
+        "powertrain_field": "powerType",
+        "powertrain_code": null,
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": false,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": true,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    },
+    {
+      "vehicle": {
+        "platform": 0
+      },
+      "protocol": "chery",
+      "permissions": [
+        {
+          "id": "105"
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "unknown",
+        "powertrain_field": "powerType",
+        "powertrain_code": null,
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": false,
+        "electric_tailgate_control_listed": false,
+        "electric_tailgate_open_authorized": false,
+        "electric_tailgate_close_authorized": false,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": true,
+        "trip_management_authorized": false,
+        "trip_settings_authorized": false
+      }
+    },
+    {
+      "vehicle": {
+        "platform": 1
+      },
+      "protocol": "chery",
+      "permissions": [
+        {
+          "id": "105"
+        },
+        {
+          "id": "105"
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "protocol": "chery",
+        "powertrain": "unknown",
+        "powertrain_field": "powerType",
+        "powertrain_code": null,
+        "supports_remote_control": null,
+        "trunk_unlock_authorized": null,
+        "electric_tailgate_control_listed": false,
+        "electric_tailgate_open_authorized": null,
+        "electric_tailgate_close_authorized": null,
+        "electric_tailgate_hardware": null,
+        "trip_view_authorized": null,
+        "trip_management_authorized": null,
+        "trip_settings_authorized": null
+      }
+    }
+  ],
+  "chery_feature_cases": [
+    {
+      "name": "BLE-only must not enable cloud",
+      "vehicle": {
+        "platform": 0
+      },
+      "permissions": [
+        {
+          "id": "1130"
+        },
+        {
+          "id": "113001"
+        }
+      ],
+      "expected_paths": {
+        "features.sunroof.remote_listed": false,
+        "features.sunroof.ble_listed": true,
+        "features.sunroof.remote_actions.open": false,
+        "features.sunroof.ble_actions.open": true,
+        "features.sunroof.any_channel_listed": true,
+        "features.sunroof.hardware": null,
+        "features.sunroof.ble_sdk_supported": false
+      }
+    },
+    {
+      "name": "remote child and family separate",
+      "vehicle": {
+        "platform": "0",
+        "sunroofType": "1"
+      },
+      "permissions": [
+        {
+          "id": "209"
+        },
+        {
+          "id": "20901"
+        }
+      ],
+      "expected_paths": {
+        "features.sunroof.remote_listed": true,
+        "features.sunroof.remote_actions.open": true,
+        "features.sunroof.remote_actions.close": false,
+        "features.sunroof.ble_listed": false,
+        "vehicle_configuration.sunroof_kind": "panoramic",
+        "features.sunroof.hardware": null
+      }
+    },
+    {
+      "name": "empty is unknown",
+      "vehicle": {
+        "platform": 0
+      },
+      "permissions": [],
+      "expected_paths": {
+        "permissions_valid": false,
+        "permission_source": "unknown",
+        "features.sunroof.remote_listed": null,
+        "features.sunroof.ble_listed": null
+      }
+    },
+    {
+      "name": "malformed unrelated row invalidates result",
+      "vehicle": {
+        "platform": 0
+      },
+      "permissions": [
+        {
+          "id": "209"
+        },
+        {
+          "id": true
+        }
+      ],
+      "expected_paths": {
+        "permissions_valid": false,
+        "features.sunroof.remote_listed": null
+      }
+    },
+    {
+      "name": "duplicate target is unknown",
+      "vehicle": {
+        "platform": 0
+      },
+      "permissions": [
+        {
+          "id": "209"
+        },
+        {
+          "id": "209"
+        }
+      ],
+      "expected_paths": {
+        "permissions_valid": false,
+        "features.sunroof.remote_listed": null
+      }
+    },
+    {
+      "name": "DTSP wire support distinct from permission",
+      "vehicle": {
+        "platform": 1
+      },
+      "permissions": [
+        {
+          "id": "209"
+        },
+        {
+          "id": "20701"
+        }
+      ],
+      "expected_paths": {
+        "features.sunroof.remote_listed": true,
+        "features.sunroof.remote_sdk_supported": false,
+        "features.electric_tailgate.remote_actions.open": true,
+        "features.trunk_unlock.remote_sdk_supported": false
+      }
+    },
+    {
+      "name": "STSP sunroof mapping, not child authorization",
+      "vehicle": {
+        "platform": 2
+      },
+      "permissions": {
+        "funs": [
+          {
+            "cmdCode": "00714"
+          },
+          {
+            "cmdCode": "00717"
+          }
+        ]
+      },
+      "expected_paths": {
+        "permission_source": "stsp_funs",
+        "features.sunroof.remote_listed": true,
+        "features.sunroof.remote_actions.open": null,
+        "features.sunroof.ble_listed": null,
+        "features.electric_tailgate.remote_listed": true,
+        "features.electric_tailgate.remote_actions.open": null,
+        "features.trunk_unlock.remote_listed": null
+      }
+    },
+    {
+      "name": "STSP absent family not hardware denial",
+      "vehicle": {
+        "platform": 2
+      },
+      "permissions": {
+        "funs": [
+          {
+            "cmdCode": "00623"
+          }
+        ]
+      },
+      "expected_paths": {
+        "features.sunroof.remote_listed": false,
+        "features.sunroof.hardware": null,
+        "features.sunroof.any_channel_listed": null
+      }
+    },
+    {
+      "name": "unknown platform cannot infer protocol",
+      "vehicle": {
+        "platform": 9
+      },
+      "permissions": [
+        {
+          "id": "209"
+        }
+      ],
+      "expected_paths": {
+        "platform": null,
+        "permissions_valid": false,
+        "features.sunroof.remote_listed": null,
+        "features.sunroof.remote_sdk_supported": null
+      }
+    },
+    {
+      "name": "key metadata is not activation",
+      "vehicle": {
+        "platform": 0,
+        "dkType": "1",
+        "dkVersion": 1,
+        "bleMac": "synthetic-address",
+        "hostName": "key.example"
+      },
+      "permissions": null,
+      "expected_paths": {
+        "vehicle_configuration.bluetooth_key.configuration_present": true,
+        "vehicle_configuration.bluetooth_key.address_present": true,
+        "vehicle_configuration.bluetooth_key.host_present": true,
+        "vehicle_configuration.bluetooth_key.dk_version": "1",
+        "vehicle_configuration.bluetooth_key.hardware": null,
+        "vehicle_configuration.bluetooth_key.account_authorized": null,
+        "vehicle_configuration.bluetooth_key.device_registered": null,
+        "vehicle_configuration.bluetooth_key.key_active": null,
+        "vehicle_configuration.bluetooth_key.protocol_lookup_ready": false
+      }
+    },
+    {
+      "name": "explicit empty configuration not hardware denial",
+      "vehicle": {
+        "platform": 0,
+        "dkType": 0,
+        "bleMac": "0"
+      },
+      "permissions": null,
+      "expected_paths": {
+        "vehicle_configuration.bluetooth_key.configuration_present": false,
+        "vehicle_configuration.bluetooth_key.hardware": null
+      }
+    },
+    {
+      "name": "invalid metadata remains unknown",
+      "vehicle": {
+        "platform": 0,
+        "dkType": false,
+        "bleMac": true,
+        "hostName": "bad\nvalue",
+        "sunroofType": "7",
+        "dkVersion": "bad\nvalue"
+      },
+      "permissions": null,
+      "expected_paths": {
+        "vehicle_configuration.bluetooth_key.dk_type": null,
+        "vehicle_configuration.bluetooth_key.address_present": null,
+        "vehicle_configuration.bluetooth_key.host_present": null,
+        "vehicle_configuration.bluetooth_key.dk_version": null,
+        "vehicle_configuration.sunroof_kind": "unknown"
+      }
+    },
+    {
+      "name": "STSP numeric code is malformed",
+      "vehicle": {
+        "platform": 2
+      },
+      "permissions": {
+        "funs": [
+          {
+            "cmdCode": 714
+          }
+        ]
+      },
+      "expected_paths": {
+        "permissions_valid": false,
+        "features.sunroof.remote_listed": null
+      }
+    },
+    {
+      "name": "leading zero preserved",
+      "vehicle": {
+        "platform": 0
+      },
+      "permissions": [
+        {
+          "id": "0209"
+        }
+      ],
+      "expected_paths": {
+        "features.sunroof.remote_listed": false
+      }
+    },
+    {
+      "name": "unrelated duplicate invalidates list",
+      "vehicle": {
+        "platform": 0
+      },
+      "permissions": [
+        {
+          "id": "209"
+        },
+        {
+          "id": "101"
+        },
+        {
+          "id": "101"
+        }
+      ],
+      "expected_paths": {
+        "permissions_valid": false,
+        "features.sunroof.remote_listed": null
+      }
+    },
+    {
+      "name": "do not mix STSP namespace into DTSP",
+      "vehicle": {
+        "platform": 1
+      },
+      "permissions": [
+        {
+          "id": "00714"
+        },
+        {
+          "id": "00717"
+        }
+      ],
+      "expected_paths": {
+        "features.sunroof.remote_listed": false,
+        "features.electric_tailgate.remote_listed": false,
+        "features.sunroof.remote_sdk_supported": false
+      }
+    },
+    {
+      "name": "UTF8 limits",
+      "vehicle": {
+        "platform": 0,
+        "dkVersion": "界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界",
+        "bleMac": "界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界"
+      },
+      "permissions": null,
+      "expected_paths": {
+        "vehicle_configuration.bluetooth_key.dk_version": null,
+        "vehicle_configuration.bluetooth_key.address_present": null
+      }
+    },
+    {
+      "name": "STSP other command symbols are valid",
+      "vehicle": {
+        "platform": 2
+      },
+      "permissions": {
+        "funs": [
+          {
+            "cmdCode": "CabinMode"
+          }
+        ]
+      },
+      "expected_paths": {
+        "permissions_valid": true,
+        "features.sunroof.remote_listed": false
+      }
+    },
+    {
+      "name": "unverified hardware field ignored",
+      "vehicle": {
+        "platform": 0,
+        "hasSunroof": true,
+        "hasElectricTailgate": false
+      },
+      "permissions": [
+        {
+          "id": "207"
+        }
+      ],
+      "expected_paths": {
+        "features.electric_tailgate.hardware": null,
+        "features.sunroof.hardware": null
+      }
+    },
+    {
+      "name": "mechanical unlock not electric lift",
+      "vehicle": {
+        "platform": 0
+      },
+      "permissions": [
+        {
+          "id": "20502"
+        },
+        {
+          "id": "100902"
+        }
+      ],
+      "expected_paths": {
+        "features.trunk_unlock.remote_listed": true,
+        "features.trunk_unlock.ble_listed": true,
+        "features.electric_tailgate.remote_listed": false,
+        "features.trunk_unlock.remote_sdk_supported": false
+      }
+    },
+    {
+      "name": "non-numeric key version is unknown",
+      "vehicle": {
+        "platform": 0,
+        "dkVersion": "v1"
+      },
+      "permissions": null,
+      "expected_paths": {
+        "vehicle_configuration.bluetooth_key.dk_version": null
+      }
+    },
+    {
+      "name": "NUL is not whitespace in permission IDs",
+      "vehicle": {
+        "platform": 0
+      },
+      "permissions": [
+        {
+          "id": "209\u0000"
+        }
+      ],
+      "expected_paths": {
+        "permissions_valid": false,
+        "features.sunroof.remote_listed": null
+      }
+    },
+    {
+      "name": "STSP newline invalidates command code",
+      "vehicle": {
+        "platform": 2
+      },
+      "permissions": {
+        "funs": [
+          {
+            "cmdCode": "00714\n"
+          }
+        ]
+      },
+      "expected_paths": {
+        "permissions_valid": false,
+        "features.sunroof.remote_listed": null
+      }
+    },
+    {
+      "name": "IDs are exact numeric identifiers",
+      "vehicle": {
+        "platform": 0
+      },
+      "permissions": [
+        {
+          "id": " 209 "
+        }
+      ],
+      "expected_paths": {
+        "permissions_valid": false,
+        "features.sunroof.remote_listed": null
+      }
+    }
+  ]
+}

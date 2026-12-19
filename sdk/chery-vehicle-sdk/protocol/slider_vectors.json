@@ -1,0 +1,126 @@
+{
+  "phone": "10000000000",
+  "other_phone": "10000000001",
+  "cases": [
+    {
+      "name": "valid",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "verified"
+    },
+    {
+      "name": "number_floats",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4.0,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]},\"ret\":0.0}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "verified"
+    },
+    {
+      "name": "unknown",
+      "message": "{\"method\":\"ready\",\"data\":{\"platform\":4,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "ignored"
+    },
+    {
+      "name": "cancel",
+      "message": "{\"method\":\"dismiss\",\"data\":{\"platform\":4,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "cancelled"
+    },
+    {
+      "name": "wrong_platform",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":\"4\",\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "bool_platform",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":true,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "missing_ticket",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":null,\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "whitespace",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":\"bad ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "fallback",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":\"terror_synthetic\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "bool_ret",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]},\"ret\":false}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "failed_ret",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]},\"ret\":2}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "wrong_scene",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]},\"scene\":\"other\"}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "untrusted_source",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "http://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "untrusted_source",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://evil.example/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "untrusted_source",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://hybrid-sapp.chery.cn:444/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "untrusted_source",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://user@hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "untrusted_source",
+      "message": "{\"method\":\"sliderCaptcha\",\"data\":{\"platform\":4,\"ticket\":\"synthetic-ticket\",\"randstr\":\"synthetic-randstr\",\"extra\":{\"enabled\":true,\"items\":[1,\"a\"]}}}",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/other",
+      "result": "error"
+    },
+    {
+      "name": "bad_envelope",
+      "message": "[]",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "bad_envelope",
+      "message": "null",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    },
+    {
+      "name": "bad_envelope",
+      "message": "{",
+      "source": "https://hybrid-sapp.chery.cn/pages/switch/indexTX",
+      "result": "error"
+    }
+  ]
+}

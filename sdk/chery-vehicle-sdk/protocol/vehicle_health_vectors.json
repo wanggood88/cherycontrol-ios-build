@@ -1,0 +1,1128 @@
+{
+  "valid": [
+    {
+      "raw": {},
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null,
+            "status": "unknown"
+          },
+          {
+            "warning": null,
+            "status": "unknown"
+          },
+          {
+            "warning": null,
+            "status": "unknown"
+          },
+          {
+            "warning": null,
+            "status": "unknown"
+          }
+        ],
+        "low_voltage_battery": {
+          "mapping_configured": false,
+          "voltage_v": null,
+          "soc_percent": null,
+          "low_voltage_warning": null,
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "0",
+        "rFrontTyreCall": "0",
+        "lRearTyreCall": "0",
+        "rRearTyreCall": "0"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": false,
+        "tyres": [
+          {
+            "warning": false,
+            "conditions": [],
+            "alarm_name": "normal"
+          },
+          {
+            "warning": false,
+            "conditions": [],
+            "alarm_name": "normal"
+          },
+          {
+            "warning": false,
+            "conditions": [],
+            "alarm_name": "normal"
+          },
+          {
+            "warning": false,
+            "conditions": [],
+            "alarm_name": "normal"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "0"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "alarm_code": "0",
+            "conditions": [],
+            "warning": false
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "1"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "1",
+            "conditions": [
+              "rapid_loss"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "2"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "2",
+            "conditions": [
+              "low_pressure"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "3"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "3",
+            "conditions": [
+              "high_pressure"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "4"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "4",
+            "conditions": [
+              "high_temperature"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "5"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "5",
+            "conditions": [
+              "sensor_fault"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "6"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "6",
+            "conditions": [
+              "high_pressure",
+              "high_temperature"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "7"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "7",
+            "conditions": [
+              "low_pressure",
+              "high_temperature"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "8"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "8",
+            "conditions": [
+              "high_temperature",
+              "sensor_fault"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "9"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "9",
+            "conditions": [
+              "low_pressure",
+              "sensor_fault"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "10"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "10",
+            "conditions": [
+              "low_pressure",
+              "high_temperature",
+              "sensor_fault"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "11"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "11",
+            "conditions": [
+              "high_pressure",
+              "sensor_fault"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "12"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "12",
+            "conditions": [
+              "high_pressure",
+              "high_temperature"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "13"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "13",
+            "conditions": [
+              "rapid_loss",
+              "sensor_fault"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "14"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "14",
+            "conditions": [
+              "rapid_loss",
+              "high_temperature"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "15"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "alarm_code": "15",
+            "conditions": [
+              "rapid_loss",
+              "high_temperature",
+              "sensor_fault"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "255"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null,
+            "alarm_name": "unknown"
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "0xFF"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null,
+            "alarm_name": "unknown"
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "0xFFFF"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null,
+            "alarm_name": "unknown"
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "-1"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null,
+            "alarm_name": "unknown"
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "NaN"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null,
+            "alarm_name": "unknown"
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": true
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null,
+            "alarm_name": "unknown"
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": null
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null,
+            "alarm_name": "unknown"
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": 99
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null,
+            "alarm_name": "unknown"
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "0",
+        "lFrontTyreLowCall": "2"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "warning": true,
+            "conditions": [
+              "low_pressure"
+            ],
+            "low_pressure_warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreLowCall": "1"
+      },
+      "protocol": "dtsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "conditions": [
+              "abnormal"
+            ],
+            "warning": true
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "rBackTyreLowCall": "2"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {},
+          {},
+          {},
+          {
+            "warning": true,
+            "conditions": [
+              "low_pressure"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreLowCall": "0"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null,
+            "low_pressure_warning": false
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyre": "2.5",
+        "lFrontTyreTemp": "-10",
+        "lFrontTyreCall": "0"
+      },
+      "protocol": "zhiyun0300",
+      "mapping": {},
+      "expected": {
+        "tyres": [
+          {
+            "pressure_kpa": 250,
+            "temperature_c": -10,
+            "warning": false
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyre": "1",
+        "tyreUnit": "psi"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyres": [
+          {
+            "pressure_kpa": 6.894757293168
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyre": "250",
+        "tyreUnit": "kPa"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyres": [
+          {
+            "pressure_kpa": 250
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "leftFrontTyrekPa": "0xFFFF",
+        "lFrontTyre": "2.5"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyres": [
+          {
+            "pressure_kpa": null,
+            "pressure_source": "leftFrontTyrekPa"
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "leftFrontTyrekPa": null,
+        "lFrontTyre": "2.5"
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyres": [
+          {
+            "pressure_kpa": null
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyre": 2.5,
+        "tyreUnit": "unknown",
+        "lFrontTyreTemp": 255
+      },
+      "protocol": "qq",
+      "mapping": {},
+      "expected": {
+        "tyres": [
+          {
+            "pressure_kpa": null,
+            "temperature_c": null
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lfbfPsi": "1.5",
+        "rhbfPsi": "2.5",
+        "lfatPsi": "-1",
+        "rhatPsi": "2.6",
+        "leftFrontTireTemperature": "40",
+        "lFrontTyreCall": "5"
+      },
+      "protocol": "stsp",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "pressure_kpa": 150,
+            "temperature_c": 40,
+            "warning": null,
+            "alarm_source": null
+          },
+          {
+            "pressure_kpa": 250
+          },
+          {
+            "pressure_kpa": null
+          },
+          {
+            "pressure_kpa": 260
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "batteryVoltage": "12.8",
+        "totalVoltage": "400",
+        "electricitySurplus": "70",
+        "soc": 80
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "low_voltage_battery": {
+          "mapping_configured": false,
+          "voltage_v": null,
+          "soc_percent": null,
+          "low_voltage_warning": null
+        }
+      }
+    },
+    {
+      "raw": {
+        "auxV": "12600",
+        "auxSoc": 0,
+        "auxWarning": 1
+      },
+      "protocol": "ntsp",
+      "mapping": {
+        "voltage_field": "auxV",
+        "voltage_unit": "mV",
+        "soc_field": "auxSoc",
+        "warning_field": "auxWarning",
+        "warning_active": "1",
+        "warning_normal": "0"
+      },
+      "expected": {
+        "low_voltage_battery": {
+          "voltage_v": 12.6,
+          "soc_percent": 0,
+          "low_voltage_warning": true,
+          "status": "warning",
+          "mapping_configured": true
+        }
+      }
+    },
+    {
+      "raw": {
+        "auxV": "12800",
+        "auxSoc": 100,
+        "auxWarning": "0"
+      },
+      "protocol": "ntsp",
+      "mapping": {
+        "voltage_field": "auxV",
+        "voltage_unit": "mV",
+        "soc_field": "auxSoc",
+        "warning_field": "auxWarning",
+        "warning_active": "1",
+        "warning_normal": "0"
+      },
+      "expected": {
+        "low_voltage_battery": {
+          "voltage_v": 12.8,
+          "soc_percent": 100,
+          "low_voltage_warning": false,
+          "status": "normal"
+        }
+      }
+    },
+    {
+      "raw": {
+        "auxV": "65535",
+        "auxSoc": "0xFF",
+        "auxWarning": "255"
+      },
+      "protocol": "ntsp",
+      "mapping": {
+        "voltage_field": "auxV",
+        "voltage_unit": "mV",
+        "soc_field": "auxSoc",
+        "warning_field": "auxWarning",
+        "warning_active": "1",
+        "warning_normal": "0"
+      },
+      "expected": {
+        "low_voltage_battery": {
+          "voltage_v": null,
+          "soc_percent": null,
+          "low_voltage_warning": null,
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "raw": {
+        "auxV": "400",
+        "auxSoc": 101,
+        "auxWarning": false
+      },
+      "protocol": "ntsp",
+      "mapping": {
+        "voltage_field": "auxV",
+        "voltage_unit": "V",
+        "soc_field": "auxSoc",
+        "warning_field": "auxWarning",
+        "warning_active": "1",
+        "warning_normal": "0"
+      },
+      "expected": {
+        "low_voltage_battery": {
+          "voltage_v": null,
+          "soc_percent": null,
+          "low_voltage_warning": null
+        }
+      }
+    },
+    {
+      "raw": {
+        "auxV": "12.6"
+      },
+      "protocol": "ntsp",
+      "mapping": {
+        "voltage_field": "auxV",
+        "voltage_unit": "V"
+      },
+      "expected": {
+        "low_voltage_battery": {
+          "voltage_v": 12.6,
+          "soc_percent": null,
+          "status": "unknown",
+          "low_voltage_warning": null
+        }
+      }
+    },
+    {
+      "raw": {},
+      "protocol": "ntsp",
+      "mapping": {
+        "voltage_field": "auxV",
+        "voltage_unit": "mV",
+        "soc_field": "auxSoc",
+        "warning_field": "auxWarning",
+        "warning_active": "1",
+        "warning_normal": "0"
+      },
+      "expected": {
+        "low_voltage_battery": {
+          "mapping_configured": true,
+          "voltage_v": null,
+          "soc_percent": null,
+          "status": "unknown"
+        }
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "2",
+        "lFrontTyreLowCall": "2"
+      },
+      "protocol": "zhiyun0300",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": true,
+        "tyres": [
+          {
+            "conditions": [
+              "abnormal"
+            ],
+            "alarm_name": "abnormal",
+            "low_pressure_warning": null
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "6"
+      },
+      "protocol": "zhiyun0300",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lFrontTyreCall": "2",
+        "lFrontTyreLowCall": "2"
+      },
+      "protocol": "qq",
+      "mapping": {},
+      "expected": {
+        "tyre_warning": null,
+        "tyres": [
+          {
+            "warning": null,
+            "alarm_raw": "2",
+            "low_alarm_raw": "2",
+            "conditions": []
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "leftFrontTyrekPa": 1e-08
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "tyres": [
+          {
+            "pressure_kpa": 1e-08
+          },
+          {},
+          {},
+          {}
+        ]
+      }
+    },
+    {
+      "raw": {
+        "": 12.6
+      },
+      "protocol": "ntsp",
+      "mapping": {},
+      "expected": {
+        "low_voltage_battery": {
+          "voltage_v": null,
+          "soc_percent": null,
+          "low_voltage_warning": null
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "raw": {},
+      "protocol": "ntsp",
+      "mapping": {
+        "voltage_field": "auxV"
+      }
+    },
+    {
+      "raw": {},
+      "protocol": "ntsp",
+      "mapping": {
+        "voltage_unit": "V"
+      }
+    },
+    {
+      "raw": {},
+      "protocol": "ntsp",
+      "mapping": {
+        "voltage_field": "auxV",
+        "voltage_unit": "kV"
+      }
+    },
+    {
+      "raw": {},
+      "protocol": "ntsp",
+      "mapping": {
+        "warning_field": "auxWarning"
+      }
+    },
+    {
+      "raw": {},
+      "protocol": "ntsp",
+      "mapping": {
+        "warning_field": "auxWarning",
+        "warning_active": "0",
+        "warning_normal": "0"
+      }
+    },
+    {
+      "raw": {},
+      "protocol": "ntsp",
+      "mapping": {
+        "unknown": "x"
+      }
+    },
+    {
+      "raw": {},
+      "protocol": "ntsp",
+      "mapping": {
+        "soc_field": "bad.field"
+      }
+    },
+    {
+      "raw": {},
+      "protocol": "ntsp",
+      "mapping": {
+        "soc_field": ""
+      }
+    },
+    {
+      "raw": {},
+      "protocol": "unknown",
+      "mapping": {}
+    }
+  ]
+}
