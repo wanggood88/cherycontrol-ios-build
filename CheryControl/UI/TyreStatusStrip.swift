@@ -8,8 +8,15 @@ struct TyreStatusStrip: View {
     @AppStorage("chery.tyrePressureUnit") private var unitRaw = TyrePressureUnit.bar.rawValue
     @AppStorage("chery.showTyreTemperature") private var showTyreTemperature = true
     private var unit: TyrePressureUnit { TyrePressureUnit(rawValue: unitRaw) ?? .bar }
+    private var gridColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(minimum: 0), spacing: 0), count: dynamicType.isAccessibilitySize ? 2 : 4)
+    }
+    private func accessibilityText(for tyre: TyreReading) -> String {
+        tyre.title + "胎压 " + tyre.pressureText(unit: unit) + " " + unit.rawValue
+            + (showTyreTemperature ? "，胎温 " + tyre.temperatureText : "")
+    }
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 0), count: dynamicType.isAccessibilitySize ? 2 : 4), spacing: 12) {
+        LazyVGrid(columns: gridColumns, spacing: 12) {
             ForEach(Array(readings.enumerated()), id: \.element.id) { index, tyre in
                 VStack(spacing: 4) {
                     HStack(spacing: 3) {
@@ -25,7 +32,7 @@ struct TyreStatusStrip: View {
                 }.padding(.horizontal, 10)
                     .overlay(alignment: .trailing) { if index < readings.count - 1 && !dynamicType.isAccessibilitySize { Rectangle().fill(.white.opacity(0.10)).frame(width: 1, height: 28) } }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(tyre.title + "胎压 " + tyre.pressureText(unit: unit) + " " + unit.rawValue + (showTyreTemperature ? "，胎温 " + tyre.temperatureText : ""))
+                    .accessibilityLabel(accessibilityText(for: tyre))
             }
         }.padding(.vertical, embedded ? 0 : 12).background(.white.opacity(embedded ? 0 : 0.055), in: RoundedRectangle(cornerRadius: 18))
     }
