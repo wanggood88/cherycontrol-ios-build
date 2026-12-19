@@ -58,8 +58,18 @@ jobs:
           set -e
           # 主 App 原本嵌入 Watch App，会给签名带来第二套 Bundle ID / 描述文件的麻烦。
           # 这里只在 CI 工作副本里移除该依赖，不影响你本地源码。
-          sed -i '' 's/, C00000000000000000000039)//; s/ dependencies = (C00000000000000000000033); //' "$PROJECT/project.pbxproj"
-          grep -n 'A00000000000000000000005 = ' "$PROJECT/project.pbxproj"
+          # 用精确字符串替换，避免误删 buildPhases 的闭合括号。
+          python3 - <<'PY'
+          p = "CheryControl.xcodeproj/project.pbxproj"
+          s = open(p, encoding="utf-8").read()
+          before = s
+          s = s.replace(", C00000000000000000000039)", ")")
+          s = s.replace(" dependencies = (C00000000000000000000033);", "")
+          assert s != before, "未匹配到 Watch 依赖，请检查 pbxproj 是否被改动"
+          assert s.count("(") == s.count(")"), "括号不配对"
+          open(p, "w", encoding="utf-8").write(s)
+          print("Watch 依赖已移除，pbxproj 括号配对正常")
+          PY
 
       # ============ 模式 A：不签名，只验证编译 ============
       - name: 验证编译（不签名）
