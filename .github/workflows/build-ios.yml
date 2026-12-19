@@ -81,6 +81,8 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$PWD/build/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
+            SWIFT_OPTIMIZATION_LEVEL=-Onone \
+            SWIFT_COMPILATION_MODE=incremental \
             build 2>&1 | tee build-verify.log
 
       - name: 打包未签名 IPA
