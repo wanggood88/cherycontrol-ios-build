@@ -7,11 +7,20 @@ struct HomeQuickActionsSettingsView: View {
     @State private var showsVehicleName = true
     @State private var failure: String?
     private let store = HomeQuickActionStore()
+    private var failureBinding: Binding<Bool> {
+        Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
+    }
+    private var enabledBinding: Binding<Bool> {
+        Binding(get: { enabled }, set: { enabled = $0; store.setEnabled($0); refresh() })
+    }
+    private var vehicleNameBinding: Binding<Bool> {
+        Binding(get: { showsVehicleName }, set: { showsVehicleName = $0; store.setShowsVehicleName($0); refresh() })
+    }
     var body: some View {
         List {
             Section {
-                Toggle("启用桌面快捷操作", isOn: Binding(get: { enabled }, set: { enabled = $0; store.setEnabled($0); refresh() }))
-                Toggle("桌面长按菜单显示车辆名称", isOn: Binding(get: { showsVehicleName }, set: { showsVehicleName = $0; store.setShowsVehicleName($0); refresh() }))
+                Toggle("启用桌面快捷操作", isOn: enabledBinding)
+                Toggle("桌面长按菜单显示车辆名称", isOn: vehicleNameBinding)
                 Text("仅影响桌面长按 App 图标的菜单。关闭后隐藏菜单中的车辆名称，保留 VIN 尾号和车辆服务；App 内列表及操作确认仍显示车辆名称。")
                     .font(.caption).foregroundStyle(.secondary)
                 Text("返回桌面，长按 App 图标即可选择。最多 4 项；点击后打开 App 核对车辆并确认执行。未登录时不会自动补发控车指令。").font(.caption).foregroundStyle(.secondary)
@@ -25,7 +34,7 @@ struct HomeQuickActionsSettingsView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Label(item.title, systemImage: item.action?.icon ?? "app")
-                            Text(item.displayVehicleName + " · " + String(item.vehicleID.suffix(4)) + " · " + (item.provider?.title ?? "")).font(.caption).foregroundStyle(.secondary)
+                            Text(subtitle(for: item)).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }.onMove { items.move(fromOffsets: $0, toOffset: $1); persist() }
@@ -42,7 +51,10 @@ struct HomeQuickActionsSettingsView: View {
             }
         }.navigationTitle("桌面快捷操作").toolbar { EditButton() }
             .onAppear { items = store.load(); enabled = store.enabled; showsVehicleName = store.showsVehicleName }
-            .alert("无法保存", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) { Button("好") {} } message: { Text(failure ?? "") }
+            .alert("无法保存", isPresented: failureBinding) { Button("好") {} } message: { Text(failure ?? "") }
+    }
+    private func subtitle(for item: HomeQuickAction) -> String {
+        item.displayVehicleName + " · " + String(item.vehicleID.suffix(4)) + " · " + (item.provider?.title ?? "")
     }
     private func refresh() { HomeQuickActionCoordinator.shared.synchronize(model: model) }
     private func persist() {
