@@ -10,7 +10,8 @@ struct StudioCarModelSceneView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> SCNView {
-        let view = SCNView(frame: .zero)
+        let view = StudioStageSCNView(frame: .zero)
+        view.fitCoordinator = context.coordinator
         view.backgroundColor = .clear
         view.isOpaque = false
         view.allowsCameraControl = true
@@ -34,12 +35,58 @@ struct StudioCarModelSceneView: UIViewRepresentable {
                 view.pointOfView = camera
                 view.defaultCameraController.target = SCNVector3Zero
             }
+            context.coordinator.lastFitKey = ""
         }
+        context.coordinator.fitCameraIfNeeded(in: view)
         context.coordinator.setAutoRotate(autoRotate, in: scene)
     }
 
     final class Coordinator {
         private var autoRotate: Bool?
+        var lastFitKey = ""
+
+        /// 按视口宽高比与模型包围盒自动计算相机距离，让模型在主页舞台里占满约 88% 的可视区域。
+        func fitCameraIfNeeded(in view: SCNView) {
+            let size = view.bounds.size
+            guard size.width > 1, size.height > 1,
+                  let scene = view.scene,
+                  let cameraNode = scene.rootNode.childNode(
+                      withName: CarModelSceneConfigurator.cameraNodeName,
+                      recursively: false
+                  ),
+                  let camera = cameraNode.camera,
+                  let wrapper = scene.rootNode.childNode(
+                      withName: CarModelSceneConfigurator.wrapperNodeName,
+                      recursively: true
+                  )
+            else { return }
+
+            let key = "\(ObjectIdentifier(scene).hashValue)-\(Int(size.width))x\(Int(size.height))"
+            guard key != lastFitKey else { return }
+            lastFitKey = key
+
+            let box = wrapper.boundingBox
+            let scale = wrapper.simdScale
+            let width = Float(box.max.x - box.min.x) * scale.x
+            let height = Float(box.max.y - box.min.y) * scale.y
+            let depth = Float(box.max.z - box.min.z) * scale.z
+            // 模型会自动绕 Y 轴旋转，水平方向按 XZ 外接圆直径估算最大投影宽度。
+            let spinDiameter = sqrt(width * width + depth * depth)
+            guard spinDiameter > 0.001 || height > 0.001 else { return }
+
+            camera.projectionDirection = .vertical
+            let fov = Float(camera.fieldOfView) * .pi / 180
+            let tanHalf = max(tan(fov * 0.5), 0.01)
+            let aspect = Float(size.width / size.height)
+            let distanceForWidth = spinDiameter / (2 * tanHalf * max(aspect, 0.1) * 0.90)
+            let distanceForHeight = height / (2 * tanHalf * 0.86)
+            let distance = max(distanceForWidth, distanceForHeight, 0.6)
+            // 略微俯视，保持与静态车图一致的舞台视角。
+            cameraNode.position = SCNVector3(0, distance * 0.16, distance)
+            cameraNode.look(at: SCNVector3Zero)
+            view.pointOfView = cameraNode
+            view.defaultCameraController.target = SCNVector3Zero
+        }
 
         func setAutoRotate(_ enabled: Bool, in scene: SCNScene) {
             guard autoRotate != enabled else { return }
@@ -59,5 +106,15 @@ struct StudioCarModelSceneView: UIViewRepresentable {
                 wrapper.removeAction(forKey: "studio-auto-rotate")
             }
         }
+    }
+}
+
+/// 尺寸变化（首次布局 / 旋转屏幕 / 主题切换）时重新适配相机距离。
+private final class StudioStageSCNView: SCNView {
+    weak var fitCoordinator: StudioCarModelSceneView.Coordinator?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        fitCoordinator?.fitCameraIfNeeded(in: self)
     }
 }
