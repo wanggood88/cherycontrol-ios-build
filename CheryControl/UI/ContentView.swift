@@ -1489,9 +1489,9 @@ struct ProfileTabView: View {
                         .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
                         .shadow(color: theme.cardShadow, radius: 10, y: 4)
 
-                        // Daily Check-in Card (奇瑞汽车 App 账号)
-                        if model.supportsDailyCheckin {
-                            VStack(alignment: .leading, spacing: 12) {
+                        // Daily Check-in Card（登录真实账号即显示；仅奇瑞汽车 App 通道可签到）
+                        if model.showsDailyCheckinCard {
+                            VStack(alignment: .leading, spacing: 10) {
                                 HStack(spacing: 10) {
                                     Image(systemName: "calendar.badge.checkmark")
                                         .font(.title3)
@@ -1500,32 +1500,61 @@ struct ProfileTabView: View {
                                         Text("每日签到")
                                             .font(.subheadline.weight(.semibold))
                                             .foregroundStyle(theme.primaryText)
-                                        Text(checkinSubtitle)
+                                        Text(model.supportsDailyCheckin ? checkinSubtitle : "奇瑞汽车 App 账号每日签到")
                                             .font(.caption2)
                                             .foregroundStyle(theme.secondaryText)
                                     }
                                     Spacer()
-                                    Button {
-                                        Task { await model.performDailyCheckin() }
-                                    } label: {
-                                        if model.checkinLoading {
-                                            ProgressView()
-                                                .frame(width: 66)
-                                        } else {
-                                            Text("立即签到")
+                                    if model.supportsDailyCheckin {
+                                        Button {
+                                            Task { await model.performDailyCheckin() }
+                                        } label: {
+                                            if model.checkinLoading {
+                                                ProgressView()
+                                                    .frame(width: 66)
+                                            } else {
+                                                Text("立即签到")
+                                                    .font(.caption.weight(.semibold))
+                                                    .foregroundStyle(.white)
+                                                    .padding(.horizontal, 12)
+                                                    .padding(.vertical, 7)
+                                                    .background(theme.accent, in: Capsule())
+                                            }
+                                        }
+                                        .disabled(model.checkinLoading || model.isBusy)
+                                    } else {
+                                        Text("当前通道不可用")
+                                            .font(.caption2.weight(.medium))
+                                            .foregroundStyle(theme.secondaryText)
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 6)
+                                            .background(theme.tileSurface, in: Capsule())
+                                    }
+                                }
+                                if let reason = model.checkinUnavailableReason {
+                                    Text(reason)
+                                        .font(.caption2)
+                                        .foregroundStyle(theme.secondaryText)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    if model.provider != .chery {
+                                        Button {
+                                            Task { await model.switchProvider(.chery) }
+                                        } label: {
+                                            Label("切换到奇瑞汽车并登录", systemImage: "arrow.left.arrow.right")
                                                 .font(.caption.weight(.semibold))
-                                                .foregroundStyle(.white)
+                                                .foregroundStyle(theme.accent)
                                                 .padding(.horizontal, 12)
                                                 .padding(.vertical, 7)
-                                                .background(theme.accent, in: Capsule())
+                                                .background(theme.tileSurface, in: Capsule())
                                         }
+                                        .buttonStyle(.plain)
+                                        .disabled(model.isBusy)
                                     }
-                                    .disabled(model.checkinLoading || model.isBusy)
-                                }
-                                if let message = model.checkinMessage, !message.isEmpty {
+                                } else if let message = model.checkinMessage, !message.isEmpty {
                                     Text(message)
                                         .font(.caption2)
                                         .foregroundStyle(model.checkinSucceeded ? theme.statusReady : theme.statusWarn)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                             .padding(16)

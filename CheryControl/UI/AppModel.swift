@@ -527,7 +527,24 @@ final class AppModel: ObservableObject {
 
     // MARK: - 每日签到（仅奇瑞汽车 App 账号）
 
-    var supportsDailyCheckin: Bool { provider == .chery && loggedIn && !isDemo }
+    /// 登录真实账号后总是显示签到卡片（不可用通道也会说明原因，便于发现该功能）。
+    var showsDailyCheckinCard: Bool { loggedIn && !isDemo }
+
+    var supportsDailyCheckin: Bool {
+        provider == .chery && loggedIn && !isDemo && !UserDefaults.standard.bool(forKey: "chery.miniProgramLogin")
+    }
+
+    /// 签到卡片不可用时的说明；nil 表示当前通道可签到。
+    var checkinUnavailableReason: String? {
+        guard loggedIn, !isDemo else { return "请先登录奇瑞汽车 App 账号" }
+        if provider != .chery {
+            return "每日签到仅支持「奇瑞汽车」App 账号，当前为「\(provider.title)」通道。可切换到奇瑞汽车通道并重新登录后使用。"
+        }
+        if UserDefaults.standard.bool(forKey: "chery.miniProgramLogin") {
+            return "当前为小程序登录通道，签到需要使用奇瑞汽车 App 账号登录通道。"
+        }
+        return nil
+    }
 
     /// 读取奇瑞汽车 App 账号昵称与积分（“我的”页显示用）。
     func loadCheckinProfile() async {
