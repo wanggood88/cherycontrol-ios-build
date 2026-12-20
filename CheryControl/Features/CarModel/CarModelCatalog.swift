@@ -69,3 +69,31 @@ enum CarModelCatalog {
 
     static let models: [BundledCarModel] = [excavator, towerCrane]
 }
+
+/// 按车辆（VIN / 默认）记住用户在模型库里选过的模型，下次打开直接使用。
+/// 存的 key 与画廊 Selection.key 一致："bundled:<id>" / "cloud:<id>"。
+final class CarModelSelectionStore {
+    static let shared = CarModelSelectionStore()
+
+    private let defaultsKey = "chery.carModelSelection.v1"
+    private let defaults = UserDefaults.standard
+    private var cache: [String: String]
+
+    private init() {
+        cache = (defaults.dictionary(forKey: defaultsKey) as? [String: String]) ?? [:]
+    }
+
+    func selectionKey(vehicleKey: String) -> String? {
+        cache[vehicleKey]
+    }
+
+    func save(key: String, vehicleKey: String) {
+        cache[vehicleKey] = key
+        defaults.set(cache, forKey: defaultsKey)
+    }
+
+    func clear(vehicleKey: String) {
+        cache.removeValue(forKey: vehicleKey)
+        defaults.set(cache, forKey: defaultsKey)
+    }
+}

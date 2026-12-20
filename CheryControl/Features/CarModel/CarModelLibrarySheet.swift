@@ -13,6 +13,17 @@ struct CarModelLibrarySheet: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var redistributableOnly = false
 
+    /// 画廊传入的 activePackID 带前缀（"cloud:<id>" / "bundled:<id>"），这里拆出来比对。
+    private var activeCloudID: String? {
+        guard let activePackID, activePackID.hasPrefix("cloud:") else { return nil }
+        return String(activePackID.dropFirst("cloud:".count))
+    }
+
+    private var activeBundledID: String? {
+        guard let activePackID, activePackID.hasPrefix("bundled:") else { return nil }
+        return String(activePackID.dropFirst("bundled:".count))
+    }
+
     var body: some View {
         let theme = StudioTheme(scheme: colorScheme)
         NavigationStack {
@@ -103,7 +114,7 @@ struct CarModelLibrarySheet: View {
             Text(vehicleNames.isEmpty ? "按当前车型匹配" : "按当前车型匹配 · \(vehicleNames[0])")
         } footer: {
             if !matches.isEmpty {
-                Text("匹配方式：用车辆名称 / 官方车名与模型包 vehicleHints 归一化比对（忽略空格、大小写与符号），优先精确命中与可再分发许可。")
+                Text("点按模型即可下载并切换到 3D 预览；已下载的模型点「使用」立即切换。匹配方式：用车辆名称 / 官方车名与模型包 vehicleHints 归一化比对（忽略空格、大小写与符号），优先精确命中与可再分发许可。")
                     .font(.caption2)
             }
         }
@@ -138,12 +149,21 @@ struct CarModelLibrarySheet: View {
                                     .foregroundStyle(theme.secondaryText)
                                     .lineLimit(2)
                             }
-                            Spacer(minLength: 0)
-                            if activePackID == item.id {
-                                Image(systemName: "checkmark.circle.fill")
+                            Spacer(minLength: 6)
+                            if activeCloudID == item.id {
+                                Label("使用中", systemImage: "checkmark.circle.fill")
+                                    .font(.caption.weight(.semibold))
                                     .foregroundStyle(theme.accent)
+                            } else {
+                                Text("使用")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(theme.accent, in: Capsule())
                             }
                         }
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -204,12 +224,21 @@ struct CarModelLibrarySheet: View {
                                 .font(.caption2)
                                 .foregroundStyle(theme.secondaryText)
                         }
-                        Spacer(minLength: 0)
-                        if activePackID == "bundled:" + item.id {
-                            Image(systemName: "checkmark.circle.fill")
+                        Spacer(minLength: 6)
+                        if activeBundledID == item.id {
+                            Label("使用中", systemImage: "checkmark.circle.fill")
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(theme.accent)
+                        } else {
+                            Text("使用")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(theme.accent, in: Capsule())
                         }
                     }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -221,44 +250,57 @@ struct CarModelLibrarySheet: View {
     @ViewBuilder
     private func packRow(pack: CloudPack, matchHint: String?, theme: StudioTheme) -> some View {
         let state = cloud.state(for: pack)
-        let active = activePackID == pack.id
-        HStack(alignment: .top, spacing: 12) {
-            thumbnail(for: pack, theme: theme)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(pack.name)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(theme.primaryText)
-                    if active {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.caption)
-                            .foregroundStyle(theme.accent)
+        let active = activeCloudID == pack.id
+        HStack(alignment: .top, spacing: 10) {
+            // 整行主体是真正的 Button（在 List 里比 onTapGesture 更可靠）：
+            // 已下载 → 立即切换使用；未下载 → 下载，成功后自动切换使用。
+            Button {
+                handleTap(pack: pack, state: state)
+            } label: {
+                HStack(alignment: .top, spacing: 12) {
+                    thumbnail(for: pack, theme: theme)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(pack.name)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(theme.primaryText)
+                            if active {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(theme.accent)
+                            }
+                        }
+                        Text(subtitle(for: pack, matchHint: matchHint))
+                            .font(.caption2)
+                            .foregroundStyle(theme.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if active {
+                            Text("当前使用中")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(theme.accent)
+                        }
+                        if pack.isUsageRestricted {
+                            Text("仅限个人非商业 · 不可再分发")
+                                .font(.caption2)
+                                .foregroundStyle(theme.statusWarn)
+                        }
+                        if case .failed(let message) = state {
+                            Text(message)
+                                .font(.caption2)
+                                .foregroundStyle(.red)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
+                    Spacer(minLength: 0)
                 }
-                Text(subtitle(for: pack, matchHint: matchHint))
-                    .font(.caption2)
-                    .foregroundStyle(theme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                if pack.isUsageRestricted {
-                    Text("仅限个人非商业 · 不可再分发")
-                        .font(.caption2)
-                        .foregroundStyle(theme.statusWarn)
-                }
-                if case .failed(let message) = state {
-                    Text(message)
-                        .font(.caption2)
-                        .foregroundStyle(.red)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                .contentShape(Rectangle())
             }
-            Spacer(minLength: 6)
+            .buttonStyle(.plain)
+            .accessibilityLabel(active ? "\(pack.name)，当前使用中" : "选择并查看 \(pack.name)")
+
             trailingControl(pack: pack, state: state, active: active, theme: theme)
         }
         .padding(.vertical, 4)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            handleTap(pack: pack, state: state)
-        }
     }
 
     private func subtitle(for pack: CloudPack, matchHint: String?) -> String {
@@ -302,14 +344,14 @@ struct CarModelLibrarySheet: View {
     private func trailingControl(pack: CloudPack, state: PackInstallState, active: Bool, theme: StudioTheme) -> some View {
         switch state {
         case .installed(_):
-            Button(active ? "已选中" : "查看") {
+            Button(active ? "使用中" : "使用") {
                 handleTap(pack: pack, state: state)
             }
             .font(.caption.weight(.semibold))
-            .foregroundStyle(theme.accent)
+            .foregroundStyle(active ? theme.secondaryText : Color.white)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(theme.tileSurface, in: Capsule())
+            .background(active ? AnyShapeStyle(theme.tileSurface) : AnyShapeStyle(theme.accent), in: Capsule())
             .buttonStyle(.plain)
             .disabled(active)
         case .downloading(let progress):
@@ -329,20 +371,20 @@ struct CarModelLibrarySheet: View {
                     .foregroundStyle(theme.secondaryText)
             }
         case .failed(_):
-            Button("重试") {
-                Task { await cloud.download(pack) }
+            Button("重试并使用") {
+                handleTap(pack: pack, state: state)
             }
             .font(.caption.weight(.semibold))
-            .foregroundStyle(theme.accent)
+            .foregroundStyle(.white)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(theme.tileSurface, in: Capsule())
+            .background(theme.accent, in: Capsule())
             .buttonStyle(.plain)
         case .notInstalled:
             Button {
-                Task { await cloud.download(pack) }
+                handleTap(pack: pack, state: state)
             } label: {
-                Label(cloud.installed[pack.id] != nil ? "更新" : "下载", systemImage: "arrow.down.circle.fill")
+                Label(cloud.installed[pack.id] != nil ? "更新并使用" : "下载并使用", systemImage: "arrow.down.circle.fill")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10)

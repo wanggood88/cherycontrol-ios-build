@@ -36,11 +36,30 @@ struct CarModelGalleryView: View {
             case .cloud(let id): return "cloud:\(id)"
             }
         }
+
+        init?(rawKey: String) {
+            if rawKey.hasPrefix("bundled:") {
+                let id = String(rawKey.dropFirst("bundled:".count))
+                guard !id.isEmpty else { return nil }
+                self = .bundled(id: id)
+            } else if rawKey.hasPrefix("cloud:") {
+                let id = String(rawKey.dropFirst("cloud:".count))
+                guard !id.isEmpty else { return nil }
+                self = .cloud(id: id)
+            } else {
+                return nil
+            }
+        }
     }
 
     init(vehicleNames: [String] = [], vehicleKey: String = "default") {
         self.vehicleNames = vehicleNames
         self.vehicleKey = vehicleKey
+        // 恢复该车辆上次在模型库中明确选择的模型；没有则先用内置挖掘机，随后按车型自动匹配。
+        let saved = CarModelSelectionStore.shared.selectionKey(vehicleKey: vehicleKey)
+            .flatMap { Selection(rawKey: $0) }
+        _selection = State(initialValue: saved ?? .bundled(id: CarModelCatalog.models[0].id))
+        _didAutoSelect = State(initialValue: saved != nil)
     }
 
     private var isDark: Bool { colorScheme == .dark }
@@ -166,22 +185,19 @@ struct CarModelGalleryView: View {
                 vehicleNames: vehicleNames,
                 activePackID: selection.key,
                 onSelectBundled: { item in
-                    userPicked = true
-                    selection = .bundled(id: item.id)
+                    selectModel(.bundled(id: item.id))
                 },
                 onSelectCloud: { pack in
-                    userPicked = true
-                    selection = .cloud(id: pack.id)
+                    selectModel(.cloud(id: pack.id))
                 },
                 onSelectInstalled: { item in
-                    userPicked = true
-                    selection = .cloud(id: item.id)
+                    selectModel(.cloud(id: item.id))
                 }
             )
         }
         .task {
             await cloud.refreshIndex()
-            autoSelectIfNeeded()
+            await autoSelectIfNeeded()
         }
         .task(id: loadToken) {
             await loadCurrent()
@@ -195,10 +211,16 @@ struct CarModelGalleryView: View {
             Image(systemName: "car.fill")
                 .font(.caption)
                 .foregroundStyle(theme.accent)
-            Text(vehicleBanner)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(theme.primaryText)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(vehicleBanner)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.primaryText)
+                    .lineLimit(1)
+                Text("当前模型：\(currentTitle)")
+                    .font(.caption2)
+                    .foregroundStyle(theme.secondaryText)
+                    .lineLimit(1)
+            }
             Spacer(minLength: 6)
             Button {
                 showLibrary = true
@@ -483,8 +505,46 @@ struct CarModelGalleryView: View {
     }
 
     @MainActor
-    private func autoSelectIfNeeded() {
-        guard !didAutoSelect, !userPicked else { return }
+    private func selectModel(_ newSelection: Selection) {
+        userPicked = true
+        selection = newSelection
+        CarModelSelectionStore.shared.save(key: newSelection.key, vehicleKey: vehicleKey)
+    }
+
+    /// 打开页面时：优先恢复该车辆上次明确选择的模型；否则按车型自动匹配云端模型。
+    @MainActor
+    private func autoSelectIfNeeded() async {
+        guard !userPicked else { return }
+        if let raw = CarModelSelectionStore.shared.selectionKey(vehicleKey: vehicleKey),
+           let saved = Selection(rawKey: raw) {
+            switch saved {
+            case .bundled(let id):
+                if CarModelCatalog.models.contains(where: { $0.id == id }) {
+                    selection = saved
+                    return
+                }
+            case .cloud(let id):
+                // 已缓存到本机 → 离线也能继续使用。
+                if cloud.installed[id] != nil {
+                    selection = saved
+                    return
+                }
+                // 云端索引里仍有这个包 → 保持选择（未下载则显示下载入口）。
+                if cloud.packs.contains(where: { $0.id == id }) {
+                    selection = saved
+                    return
+                }
+                // 索引没加载成功（例如断网）：先回退内置模型，但保留选择记录，下次联网再恢复。
+                if cloud.packs.isEmpty {
+                    selection = .bundled(id: CarModelCatalog.models[0].id)
+                    return
+                }
+            }
+            // 保存的模型已下架且本机没有缓存：清掉记录后回退到自动匹配 / 内置模型。
+            CarModelSelectionStore.shared.clear(vehicleKey: vehicleKey)
+            didAutoSelect = false
+        }
+        guard !didAutoSelect else { return }
         didAutoSelect = true
         let matches = CarModelMatcher.rank(packs: cloud.packs, vehicleNames: vehicleNames)
         guard let best = matches.first else { return }
