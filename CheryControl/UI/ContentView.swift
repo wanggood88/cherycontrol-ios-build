@@ -1427,6 +1427,7 @@ struct ProfileTabView: View {
     @AppStorage("chery.ownerNickname") private var ownerNickname = ""
     @State private var editingNickname = false
     @State private var nicknameDraft = ""
+    @State private var showCarModelGallery = false
 
     private var checkinSubtitle: String {
         var parts: [String] = []
@@ -1522,6 +1523,34 @@ struct ProfileTabView: View {
                             .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
                             .shadow(color: theme.cardShadow, radius: 10, y: 4)
                         }
+
+                        // 3D Model Showcase Card（离线内置：挖掘机 / 塔吊）
+                        Button {
+                            showCarModelGallery = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "cube.transparent")
+                                    .font(.title3)
+                                    .foregroundStyle(theme.accent)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("3D 模型")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(theme.primaryText)
+                                    Text("挖掘机 · 塔吊（离线内置，可旋转查看）")
+                                        .font(.caption2)
+                                        .foregroundStyle(theme.secondaryText)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(theme.secondaryText)
+                            }
+                            .padding(16)
+                            .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
+                            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
+                            .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                        }
+                        .buttonStyle(.plain)
 
                         // Service Protocol Switcher Card
                         VStack(alignment: .leading, spacing: 10) {
@@ -1812,6 +1841,9 @@ struct ProfileTabView: View {
                 Button("取消", role: .cancel) {}
             } message: {
                 Text("留空将默认显示当前车辆名称。")
+            }
+            .fullScreenCover(isPresented: $showCarModelGallery) {
+                CarModelGalleryView()
             }
             .task { await model.loadCheckinProfile() }
         }
