@@ -1,34 +1,151 @@
 import SwiftUI
 import SceneKit
 
-/// 3D 模型页：内置离线模型（挖掘机 / 塔吊），支持转台查看、重置视角、自动旋转与许可署名。
+/// 3D 车模页：按当前车型自动匹配云端模型与车漆预设（支持下载/校验/解压/本地缓存），
+/// 同时保留离线内置的挖掘机、塔吊模型。
 struct CarModelGalleryView: View {
+    let vehicleNames: [String]
+    let vehicleKey: String
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
-    @State private var selected: BundledCarModel = CarModelCatalog.models[0]
+    @StateObject private var cloud = CarModelCloudStore()
+
+    @State private var selection: Selection = .bundled(id: CarModelCatalog.models[0].id)
+    @State private var didAutoSelect = false
+    @State private var userPicked = false
+    @State private var showLibrary = false
+
     @State private var autoRotate = true
     @State private var resetToken = 0
     @State private var loadedScene: SCNScene?
     @State private var isLoading = true
     @State private var errorMessage: String?
 
+    @State private var palette: CarPaintPalette?
+    @State private var paintApplier: CarPaintApplier?
+    @State private var selectedSwatchID = "original"
+
+    private enum Selection: Equatable {
+        case bundled(id: String)
+        case cloud(id: String)
+
+        var key: String {
+            switch self {
+            case .bundled(let id): return "bundled:\(id)"
+            case .cloud(let id): return "cloud:\(id)"
+            }
+        }
+    }
+
+    init(vehicleNames: [String] = [], vehicleKey: String = "default") {
+        self.vehicleNames = vehicleNames
+        self.vehicleKey = vehicleKey
+    }
+
     private var isDark: Bool { colorScheme == .dark }
+
+    private var bundledModel: BundledCarModel? {
+        if case .bundled(let id) = selection {
+            return CarModelCatalog.models.first(where: { $0.id == id })
+        }
+        return nil
+    }
+
+    private var selectedPack: CloudPack? {
+        guard case .cloud(let id) = selection else { return nil }
+        return cloud.packs.first(where: { $0.id == id })
+    }
+
+    private var installedPack: InstalledModelPack? {
+        guard case .cloud(let id) = selection else { return nil }
+        return cloud.installed[id]
+    }
+
+    /// 当前选中的云端模型需要下载或更新时，返回对应模型包
+    private var pendingPack: CloudPack? {
+        guard case .cloud(let id) = selection else { return nil }
+        guard let pack = cloud.packs.first(where: { $0.id == id }) else { return nil }
+        if let item = cloud.installed[id], item.version == pack.version { return nil }
+        return pack
+    }
+
+    private var loadToken: String {
+        switch selection {
+        case .bundled(let id):
+            return "bundled:\(id)"
+        case .cloud(let id):
+            let installedVersion = cloud.installed[id]?.version ?? -1
+            let packVersion = cloud.packs.first(where: { $0.id == id })?.version ?? -2
+            return "cloud:\(id):\(installedVersion):\(packVersion)"
+        }
+    }
+
+    private var currentTitle: String {
+        if let bundledModel { return bundledModel.title }
+        if let installedPack { return installedPack.name }
+        if let selectedPack { return selectedPack.name }
+        return "3D 车模"
+    }
+
+    private var currentIcon: String {
+        if let bundledModel { return bundledModel.iconName }
+        return "car.side.fill"
+    }
+
+    private var currentDetail: String {
+        if let bundledModel { return bundledModel.detail }
+        if let installedPack {
+            var parts = ["云端模型包 v\(installedPack.version)"]
+            let license = installedPack.manifest.license?.name ?? ""
+            if !license.isEmpty { parts.append(license) }
+            if let author = installedPack.manifest.license?.author, !author.isEmpty { parts.append(author) }
+            parts.append("已校验并缓存在本机")
+            return parts.joined(separator: " · ")
+        }
+        if let selectedPack {
+            return "\(selectedPack.sizeText) · \(selectedPack.displayLicense)"
+        }
+        return ""
+    }
+
+    private var currentAttribution: String {
+        if let bundledModel { return bundledModel.attribution }
+        if let installedPack { return installedPack.attribution }
+        if let selectedPack {
+            var parts = ["模型：\(selectedPack.name)"]
+            if let author = selectedPack.displayAuthor { parts.append("作者 \(author)") }
+            parts.append("许可 \(selectedPack.displayLicense)")
+            parts.append(selectedPack.usageNote)
+            parts.append("来源 chery-models.dalao.me")
+            return parts.joined(separator: " · ")
+        }
+        return ""
+    }
+
+    private var vehicleBanner: String {
+        guard let first = vehicleNames.first, !first.isEmpty else { return "未选择车辆 · 手动选择模型" }
+        return "当前车辆：\(first)"
+    }
 
     var body: some View {
         let theme = StudioTheme(scheme: colorScheme)
         NavigationStack {
             ZStack {
                 theme.background.ignoresSafeArea()
-                VStack(spacing: 14) {
+                VStack(spacing: 10) {
+                    banner(theme: theme)
                     stage(theme: theme)
-                    modelPicker(theme: theme)
-                    infoCard(theme: theme)
+                    if let palette, !palette.swatches.isEmpty {
+                        paintBar(palette: palette, theme: theme)
+                    }
+                    summaryCard(theme: theme)
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 4)
-                .padding(.bottom, 10)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 8)
             }
-            .navigationTitle("3D 模型")
+            .navigationTitle("3D 车模")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -43,8 +160,58 @@ struct CarModelGalleryView: View {
                 }
             }
         }
-        .task(id: selected.id) {
-            await load(selected)
+        .sheet(isPresented: $showLibrary) {
+            CarModelLibrarySheet(
+                cloud: cloud,
+                vehicleNames: vehicleNames,
+                activePackID: selection.key,
+                onSelectBundled: { item in
+                    userPicked = true
+                    selection = .bundled(id: item.id)
+                },
+                onSelectCloud: { pack in
+                    userPicked = true
+                    selection = .cloud(id: pack.id)
+                },
+                onSelectInstalled: { item in
+                    userPicked = true
+                    selection = .cloud(id: item.id)
+                }
+            )
+        }
+        .task {
+            await cloud.refreshIndex()
+            autoSelectIfNeeded()
+        }
+        .task(id: loadToken) {
+            await loadCurrent()
+        }
+    }
+
+    // MARK: - Banner
+
+    private func banner(theme: StudioTheme) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "car.fill")
+                .font(.caption)
+                .foregroundStyle(theme.accent)
+            Text(vehicleBanner)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(theme.primaryText)
+                .lineLimit(1)
+            Spacer(minLength: 6)
+            Button {
+                showLibrary = true
+            } label: {
+                Label("模型库", systemImage: "square.grid.2x2.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.accent)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(theme.tileSurface, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("打开模型库")
         }
     }
 
@@ -56,15 +223,9 @@ struct CarModelGalleryView: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color(uiColor: CarModelSceneConfigurator.background(isDark: isDark)))
 
-            CarModelSceneView(
-                scene: loadedScene,
-                isDark: isDark,
-                autoRotate: autoRotate,
-                resetToken: resetToken
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-
-            if isLoading {
+            if let pending = pendingPack {
+                installPrompt(for: pending, theme: theme)
+            } else if isLoading {
                 VStack(spacing: 10) {
                     ProgressView()
                     Text("正在加载模型…")
@@ -75,125 +236,216 @@ struct CarModelGalleryView: View {
                 .padding(.vertical, 16)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             } else if let errorMessage {
-                VStack(spacing: 10) {
-                    Image(systemName: "cube.transparent")
-                        .font(.system(size: 38, weight: .light))
-                        .foregroundStyle(theme.secondaryText)
-                    Text(errorMessage)
-                        .font(.caption)
-                        .foregroundStyle(theme.secondaryText)
-                        .multilineTextAlignment(.center)
-                    Button {
-                        resetToken += 1
-                        Task { await load(selected) }
-                    } label: {
-                        Text("重试")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(theme.accent)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(theme.tileSurface, in: Capsule())
-                    }
-                }
-                .padding(18)
+                placeholder(message: errorMessage, showsRetry: true, theme: theme)
+            } else if loadedScene != nil {
+                CarModelSceneView(
+                    scene: loadedScene,
+                    isDark: isDark,
+                    autoRotate: autoRotate,
+                    resetToken: resetToken
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                stageChrome(theme: theme)
             } else {
-                VStack {
-                    HStack {
-                        Label(selected.title, systemImage: selected.iconName)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(theme.primaryText)
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 6)
-                            .background(.ultraThinMaterial, in: Capsule())
-                        Spacer()
-                        Button {
-                            resetToken += 1
-                        } label: {
-                            Image(systemName: "arrow.counterclockwise")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(theme.primaryText)
-                                .padding(8)
-                                .background(.ultraThinMaterial, in: Circle())
-                        }
-                        .accessibilityLabel("重置视角")
-                    }
-                    Spacer()
-                    Text("拖动旋转 · 双指缩放 · 双击复位")
-                        .font(.caption2)
-                        .foregroundStyle(theme.secondaryText)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 5)
-                        .background(.ultraThinMaterial, in: Capsule())
-                }
-                .padding(12)
+                placeholder(message: "未找到该模型，请在模型库中重新选择或下载。", showsRetry: false, theme: theme)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(minHeight: 220)
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(theme.borderGradient, lineWidth: 1))
         .shadow(color: theme.cardShadow, radius: 12, y: 5)
     }
 
-    // MARK: - Model picker
+    private func placeholder(message: String, showsRetry: Bool, theme: StudioTheme) -> some View {
+        VStack(spacing: 10) {
+            Image(systemName: "cube.transparent")
+                .font(.system(size: 38, weight: .light))
+                .foregroundStyle(theme.secondaryText)
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(theme.secondaryText)
+                .multilineTextAlignment(.center)
+            if showsRetry {
+                Button("重试") {
+                    Task { await loadCurrent() }
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(theme.accent)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background(theme.tileSurface, in: Capsule())
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(18)
+    }
 
-    private func modelPicker(theme: StudioTheme) -> some View {
-        HStack(spacing: 10) {
-            ForEach(CarModelCatalog.models) { item in
-                let active = item.id == selected.id
+    private func stageChrome(theme: StudioTheme) -> some View {
+        VStack {
+            HStack {
+                Label(currentTitle, systemImage: currentIcon)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.primaryText)
+                    .lineLimit(1)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(.ultraThinMaterial, in: Capsule())
+                Spacer()
                 Button {
-                    guard !active else { return }
-                    selected = item
                     resetToken += 1
                 } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: item.iconName)
-                            .font(.subheadline.weight(.semibold))
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(item.title)
-                                .font(.subheadline.weight(.semibold))
-                                .lineLimit(1)
-                            Text(item.subtitle)
-                                .font(.caption2)
-                                .opacity(0.72)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                        Spacer(minLength: 0)
-                        if active {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.subheadline)
-                        }
-                    }
-                    .foregroundStyle(active ? Color.white : theme.primaryText)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity)
-                    .background(
-                        active ? AnyShapeStyle(theme.accent) : AnyShapeStyle(theme.dockSurface),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(theme.borderGradient, lineWidth: active ? 0 : 1)
-                    )
-                    .shadow(color: theme.cardShadow, radius: 6, y: 2)
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.primaryText)
+                        .padding(8)
+                        .background(.ultraThinMaterial, in: Circle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(item.title)，\(item.subtitle)")
-                .accessibilityAddTraits(active ? AccessibilityTraits.isSelected : AccessibilityTraits())
+                .accessibilityLabel("重置视角")
+            }
+            Spacer()
+            Text("拖动旋转 · 双指缩放 · 双击复位")
+                .font(.caption2)
+                .foregroundStyle(theme.secondaryText)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 5)
+                .background(.ultraThinMaterial, in: Capsule())
+        }
+        .padding(12)
+    }
+
+    private func installPrompt(for pack: CloudPack, theme: StudioTheme) -> some View {
+        let state = cloud.state(for: pack)
+        return VStack(spacing: 12) {
+            Image(systemName: "cube.transparent")
+                .font(.system(size: 40, weight: .light))
+                .foregroundStyle(theme.accent)
+            Text(pack.name)
+                .font(.headline)
+                .foregroundStyle(theme.primaryText)
+            Text("\(pack.sizeText) · \(pack.displayLicense)\(pack.displayAuthor.map { " · \($0)" } ?? "")")
+                .font(.caption)
+                .foregroundStyle(theme.secondaryText)
+                .multilineTextAlignment(.center)
+            switch state {
+            case .downloading(let progress):
+                ProgressView(value: progress)
+                    .frame(width: 190)
+                    .tint(theme.accent)
+                Text("正在下载 \(Int(progress * 100))%")
+                    .font(.caption2)
+                    .foregroundStyle(theme.secondaryText)
+            case .installing:
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("正在校验 SHA-256 并解压安装…")
+                        .font(.caption2)
+                        .foregroundStyle(theme.secondaryText)
+                }
+            case .installed(_):
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("正在加载模型…")
+                        .font(.caption2)
+                        .foregroundStyle(theme.secondaryText)
+                }
+            case .failed(let message):
+                Text("上次失败：\(message)")
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+                downloadButton(for: pack, title: "重试下载", theme: theme)
+            case .notInstalled:
+                downloadButton(
+                    for: pack,
+                    title: cloud.installed[pack.id] != nil ? "更新并查看" : "下载并查看",
+                    theme: theme
+                )
+            }
+            if pack.isUsageRestricted {
+                Text("该模型许可为 \(pack.displayLicense)，仅限个人非商业使用，不可再分发。")
+                    .font(.caption2)
+                    .foregroundStyle(theme.statusWarn)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(22)
+    }
+
+    private func downloadButton(for pack: CloudPack, title: String, theme: StudioTheme) -> some View {
+        Button {
+            Task { await cloud.download(pack) }
+        } label: {
+            Label("\(title)（\(pack.sizeText)）", systemImage: "arrow.down.circle.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(theme.accent, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Paint bar
+
+    private func paintBar(palette: CarPaintPalette, theme: StudioTheme) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "paintpalette.fill")
+                .font(.caption)
+                .foregroundStyle(theme.accent)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(palette.swatches) { swatch in
+                        let active = swatch.id == selectedSwatchID
+                        Button {
+                            selectSwatch(swatch, palette: palette)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(swatchColor(swatch))
+                                    .frame(width: 18, height: 18)
+                                    .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1))
+                                Text(swatch.name)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(active ? Color.white : theme.primaryText)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                active ? AnyShapeStyle(theme.accent) : AnyShapeStyle(theme.dockSurface),
+                                in: Capsule()
+                            )
+                            .overlay(Capsule().stroke(theme.borderGradient, lineWidth: active ? 0 : 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("车漆：\(swatch.name)")
+                        .accessibilityAddTraits(active ? AccessibilityTraits.isSelected : AccessibilityTraits())
+                    }
+                }
             }
         }
     }
 
-    // MARK: - Info card
+    private func swatchColor(_ swatch: CarPaintPalette.Swatch) -> Color {
+        if let hex = swatch.hex, let color = UIColor(carPaintHex: hex) {
+            return Color(uiColor: color)
+        }
+        return Color(uiColor: UIColor(white: 0.55, alpha: 1))
+    }
 
-    private func infoCard(theme: StudioTheme) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+    // MARK: - Summary
+
+    private func summaryCard(theme: StudioTheme) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(selected.detail)
-                        .font(.caption.weight(.medium))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(currentTitle)
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(theme.primaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
+                    Text(currentDetail)
+                        .font(.caption2)
+                        .foregroundStyle(theme.secondaryText)
+                        .lineLimit(2)
                 }
                 Spacer(minLength: 8)
                 Button {
@@ -210,9 +462,10 @@ struct CarModelGalleryView: View {
                 .accessibilityLabel(autoRotate ? "自动旋转已开启，点按关闭" : "自动旋转已关闭，点按开启")
             }
             Divider().overlay(theme.divider)
-            Text(selected.attribution)
+            Text(currentAttribution)
                 .font(.caption2)
                 .foregroundStyle(theme.secondaryText)
+                .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
@@ -221,30 +474,90 @@ struct CarModelGalleryView: View {
         .shadow(color: theme.cardShadow, radius: 8, y: 3)
     }
 
-    // MARK: - Loading
+    // MARK: - Actions & loading
+
+    private func selectSwatch(_ swatch: CarPaintPalette.Swatch, palette: CarPaintPalette) {
+        selectedSwatchID = swatch.id
+        paintApplier?.apply(hex: swatch.hex)
+        CarPaintPreferenceStore.shared.save(swatchID: swatch.id, packID: palette.packID, vehicleKey: vehicleKey)
+    }
 
     @MainActor
-    private func load(_ model: BundledCarModel) async {
+    private func autoSelectIfNeeded() {
+        guard !didAutoSelect, !userPicked else { return }
+        didAutoSelect = true
+        let matches = CarModelMatcher.rank(packs: cloud.packs, vehicleNames: vehicleNames)
+        guard let best = matches.first else { return }
+        // 按当前车型命中模型：已下载则直接展示；未下载则切到匹配项并给出下载入口
+        selection = .cloud(id: best.pack.id)
+    }
+
+    @MainActor
+    private func loadCurrent() async {
         isLoading = true
         errorMessage = nil
         loadedScene = nil
+        palette = nil
+        paintApplier = nil
+        selectedSwatchID = "original"
 
-        guard let url = model.resourceURL else {
-            errorMessage = "未在应用内找到模型文件（\(model.resourceName).\(model.resourceExtension)）"
+        switch selection {
+        case .bundled(let id):
+            guard let item = CarModelCatalog.models.first(where: { $0.id == id }) else {
+                errorMessage = "未找到内置模型"
+                isLoading = false
+                return
+            }
+            guard let url = item.resourceURL else {
+                errorMessage = "未在应用内找到模型文件（\(item.resourceName).\(item.resourceExtension)）"
+                isLoading = false
+                return
+            }
+            await loadScene(from: url, installed: nil)
+        case .cloud(let id):
+            let pack = cloud.packs.first(where: { $0.id == id })
+            if let installed = cloud.installed[id] {
+                if pack == nil || installed.version == pack!.version {
+                    await loadScene(from: installed.modelURL, installed: installed)
+                    return
+                }
+            }
             isLoading = false
-            return
         }
+    }
+
+    @MainActor
+    private func loadScene(from url: URL, installed: InstalledModelPack?) async {
         let dark = isDark
         do {
             let scene = try await Task.detached(priority: .userInitiated) {
                 try GLBSceneLoader.loadScene(from: url)
             }.value
-            guard !Task.isCancelled, selected.id == model.id else { return }
+            guard !Task.isCancelled else { return }
             CarModelSceneConfigurator.decorate(scene: scene, isDark: dark)
+
+            var loadedPalette: CarPaintPalette?
+            var applier: CarPaintApplier?
+            var swatchID = "original"
+            if let installed,
+               let candidate = CarPaintPalette(manifest: installed.manifest, packID: installed.id) {
+                let saved = CarPaintPreferenceStore.shared.swatchID(packID: installed.id, vehicleKey: vehicleKey)
+                let swatch = saved.flatMap { candidate.swatch(id: $0) } ?? candidate.defaultSwatch
+                swatchID = swatch.id
+                applier = CarPaintApplier(scene: scene, materialNames: candidate.materials)
+                applier?.apply(hex: swatch.hex)
+                loadedPalette = candidate
+            }
+            guard !Task.isCancelled else { return }
+
             loadedScene = scene
+            palette = loadedPalette
+            paintApplier = applier
+            selectedSwatchID = swatchID
+            resetToken += 1
             isLoading = false
         } catch {
-            guard !Task.isCancelled, selected.id == model.id else { return }
+            guard !Task.isCancelled else { return }
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             errorMessage = message
             isLoading = false

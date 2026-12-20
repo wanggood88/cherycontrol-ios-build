@@ -1436,6 +1436,16 @@ struct ProfileTabView: View {
         return parts.isEmpty ? "奇瑞汽车 App 账号每日签到" : parts.joined(separator: " · ")
     }
 
+    /// 供 3D 车模按车型自动匹配使用：优先官方车名，其次用户别名/显示名。
+    private var galleryVehicleNames: [String] {
+        guard let vehicle = model.selected else { return [] }
+        var names: [String] = []
+        for name in [vehicle.cloudName, vehicle.name] where !name.isEmpty && !names.contains(name) {
+            names.append(name)
+        }
+        return names
+    }
+
     var body: some View {
         let theme = StudioTheme(scheme: colorScheme)
         NavigationStack {
@@ -1524,7 +1534,7 @@ struct ProfileTabView: View {
                             .shadow(color: theme.cardShadow, radius: 10, y: 4)
                         }
 
-                        // 3D Model Showcase Card（离线内置：挖掘机 / 塔吊）
+                        // 3D Model Showcase Card（按车型匹配云端车模与车漆 + 离线内置模型）
                         Button {
                             showCarModelGallery = true
                         } label: {
@@ -1533,10 +1543,10 @@ struct ProfileTabView: View {
                                     .font(.title3)
                                     .foregroundStyle(theme.accent)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("3D 模型")
+                                    Text("3D 车模与车漆")
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(theme.primaryText)
-                                    Text("挖掘机 · 塔吊（离线内置，可旋转查看）")
+                                    Text("按车型自动匹配 · 云端模型可按需下载 · 内置挖掘机/塔吊")
                                         .font(.caption2)
                                         .foregroundStyle(theme.secondaryText)
                                 }
@@ -1843,7 +1853,10 @@ struct ProfileTabView: View {
                 Text("留空将默认显示当前车辆名称。")
             }
             .fullScreenCover(isPresented: $showCarModelGallery) {
-                CarModelGalleryView()
+                CarModelGalleryView(
+                    vehicleNames: galleryVehicleNames,
+                    vehicleKey: model.selected?.vin ?? "default"
+                )
             }
             .task { await model.loadCheckinProfile() }
         }
