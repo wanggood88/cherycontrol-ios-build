@@ -328,7 +328,7 @@ private struct GLBParser {
                 )
             }
             if let textureInfo = pbr.baseColorTexture,
-               let image = loadImage(textureIndex: textureInfo.index, textures: &textures) {
+               let image = loadImage(textureIndex: textureInfo.index, cache: &textures) {
                 material.diffuse.contents = image
             }
             let baseMetal = pbr.metallicFactor ?? 1.0
