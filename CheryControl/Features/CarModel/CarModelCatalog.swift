@@ -89,12 +89,16 @@ final class CarModelSelectionStore: ObservableObject {
     }
 
     func save(key: String, vehicleKey: String) {
-        cache[vehicleKey] = key
-        defaults.set(cache, forKey: defaultsKey)
+        var next = cache
+        next[vehicleKey] = key
+        cache = next
+        defaults.set(next, forKey: defaultsKey)
     }
 
     func clear(vehicleKey: String) {
-        cache.removeValue(forKey: vehicleKey)
-        defaults.set(cache, forKey: defaultsKey)
+        var next = cache
+        next.removeValue(forKey: vehicleKey)
+        cache = next
+        defaults.set(next, forKey: defaultsKey)
     }
 }

@@ -25,6 +25,7 @@ struct Studio3DCarView: View {
     @State private var stagePaintApplier: CarPaintApplier?
     @State private var stagePalette: CarPaintPalette?
     @State private var stageLoadedSelectionKey = ""
+    @State private var stageLoadingKey: String?
 
     var body: some View {
         VStack(spacing: 4) {
@@ -139,6 +140,13 @@ struct Studio3DCarView: View {
         .task(id: stageReloadToken) {
             await loadStageModel()
         }
+        .onAppear {
+            // 从其它标签页（例如在「我的 → 3D 车模与车漆」里切换模型）回到爱车页时，
+            // 确保按当前选择重新检查并装载模型。
+            if stageScene == nil || stageLoadedSelectionKey != selectedStageKey {
+                Task { await loadStageModel() }
+            }
+        }
         .onChange(of: stagePaintSwatchID) { _, _ in
             applyStagePaint()
         }
@@ -170,14 +178,17 @@ struct Studio3DCarView: View {
     private func loadStageModel() async {
         let key = selectedStageKey
         if key.isEmpty {
-            stageScene = nil
-            stagePaintApplier = nil
-            stagePalette = nil
-            stageLoadedSelectionKey = ""
+            resetStage()
             return
         }
+        // 只有「已成功装载」时才记录 stageLoadedSelectionKey，避免任务在后台被取消后
+        // 留下错误的已加载标记，导致回到主页时误以为无需切换模型。
         if key == stageLoadedSelectionKey, stageScene != nil { return }
-        stageLoadedSelectionKey = key
+        if stageLoadingKey == key { return }
+        stageLoadingKey = key
+        defer {
+            if stageLoadingKey == key { stageLoadingKey = nil }
+        }
 
         var modelURL: URL?
         var palette: CarPaintPalette?
@@ -192,9 +203,7 @@ struct Studio3DCarView: View {
             }
         }
         guard let modelURL else {
-            stageScene = nil
-            stagePaintApplier = nil
-            stagePalette = nil
+            resetStage()
             return
         }
 
@@ -204,9 +213,7 @@ struct Studio3DCarView: View {
         }.value
         guard !Task.isCancelled, key == selectedStageKey else { return }
         guard let scene = loaded else {
-            stageScene = nil
-            stagePaintApplier = nil
-            stagePalette = nil
+            resetStage()
             return
         }
         CarModelSceneConfigurator.decorate(scene: scene, isDark: dark)
@@ -223,6 +230,15 @@ struct Studio3DCarView: View {
         stageScene = scene
         stagePaintApplier = applier
         stagePalette = palette
+        stageLoadedSelectionKey = key
+    }
+
+    @MainActor
+    private func resetStage() {
+        stageScene = nil
+        stagePaintApplier = nil
+        stagePalette = nil
+        stageLoadedSelectionKey = ""
     }
 
     @MainActor

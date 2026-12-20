@@ -111,8 +111,10 @@ final class CarPaintPreferenceStore: ObservableObject {
     }
 
     func save(swatchID: String, packID: String, vehicleKey: String) {
-        cache[compositeKey(packID: packID, vehicleKey: vehicleKey)] = swatchID
-        defaults.set(cache, forKey: defaultsKey)
+        var next = cache
+        next[compositeKey(packID: packID, vehicleKey: vehicleKey)] = swatchID
+        cache = next
+        defaults.set(next, forKey: defaultsKey)
     }
 }
 
