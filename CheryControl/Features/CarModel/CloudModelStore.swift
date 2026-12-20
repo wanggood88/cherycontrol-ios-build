@@ -224,8 +224,8 @@ final class CarModelCloudStore: ObservableObject {
     private var activeDownloads = Set<String>()
     private let fileManager = FileManager.default
 
-    init(indexURL: URL = CarModelCloudStore.defaultIndexURL) {
-        self.indexURL = indexURL
+    init(indexURL: URL? = nil) {
+        self.indexURL = indexURL ?? CarModelCloudStore.defaultIndexURL
         installed = Self.scanInstalledPacks()
     }
 
