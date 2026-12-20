@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// 内置 3D 模型目录（离线打包在 App 内）。
@@ -72,12 +73,12 @@ enum CarModelCatalog {
 
 /// 按车辆（VIN / 默认）记住用户在模型库里选过的模型，下次打开直接使用。
 /// 存的 key 与画廊 Selection.key 一致："bundled:<id>" / "cloud:<id>"。
-final class CarModelSelectionStore {
+final class CarModelSelectionStore: ObservableObject {
     static let shared = CarModelSelectionStore()
 
     private let defaultsKey = "chery.carModelSelection.v1"
     private let defaults = UserDefaults.standard
-    private var cache: [String: String]
+    @Published private var cache: [String: String]
 
     private init() {
         cache = (defaults.dictionary(forKey: defaultsKey) as? [String: String]) ?? [:]

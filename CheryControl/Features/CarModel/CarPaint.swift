@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SceneKit
 import UIKit
@@ -90,12 +91,12 @@ struct CarPaintPalette: Equatable {
 }
 
 /// 按车辆（VIN / 默认）记住每个模型包选过的车漆。
-final class CarPaintPreferenceStore {
+final class CarPaintPreferenceStore: ObservableObject {
     static let shared = CarPaintPreferenceStore()
 
     private let defaultsKey = "chery.carModelPaintSelection.v1"
     private let defaults = UserDefaults.standard
-    private var cache: [String: String]
+    @Published private var cache: [String: String]
 
     private init() {
         cache = (defaults.dictionary(forKey: defaultsKey) as? [String: String]) ?? [:]

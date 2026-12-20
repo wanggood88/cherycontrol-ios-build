@@ -390,6 +390,11 @@ final class CarModelCloudStore: ObservableObject {
 
     // MARK: Local scan
 
+    /// 读取本机已下载缓存的模型包（供主页「爱车」阶段展示选中的 3D 模型）。
+    static func installedPack(id: String) -> InstalledModelPack? {
+        scanInstalledPacks()[id]
+    }
+
     private static func scanInstalledPacks() -> [String: InstalledModelPack] {
         let fileManager = FileManager.default
         let root = modelPacksRoot

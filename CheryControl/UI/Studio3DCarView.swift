@@ -1,4 +1,5 @@
 import SwiftUI
+import SceneKit
 
 struct Studio3DCarView: View {
     let car: Vehicle
@@ -15,9 +16,15 @@ struct Studio3DCarView: View {
 
     @ObservedObject private var photoStore = VehiclePhotoStore.shared
     @ObservedObject private var topLayoutStore = HomeTopLayoutStore.shared
+    @ObservedObject private var modelSelectionStore = CarModelSelectionStore.shared
+    @ObservedObject private var paintStore = CarPaintPreferenceStore.shared
     @AppStorage("chery.tyreUnit") private var tyreUnitRaw = TyrePressureUnit.bar.rawValue
     @AppStorage("chery.showTyreTemperature") private var showTyreTemperature = true
     @State private var dragOffset: CGSize = .zero
+    @State private var stageScene: SCNScene?
+    @State private var stagePaintApplier: CarPaintApplier?
+    @State private var stagePalette: CarPaintPalette?
+    @State private var stageLoadedSelectionKey = ""
 
     var body: some View {
         VStack(spacing: 4) {
@@ -26,6 +33,11 @@ struct Studio3DCarView: View {
                 let h = geo.size.height
 
                 ZStack {
+                    if let stageScene {
+                        // 已在模型库选择并下载了 3D 模型：主页直接展示该模型（可拖动环绕）。
+                        StudioCarModelSceneView(scene: stageScene, autoRotate: true)
+                            .frame(maxWidth: w * 0.92, maxHeight: h * 0.92)
+                    } else {
                     Group {
                         if let custom = photoStore.adaptiveCustomImage(for: vin) {
                             Image(uiImage: custom)
@@ -93,6 +105,7 @@ struct Studio3DCarView: View {
                                 }
                             }
                     )
+                    }
 
                     let unit = TyrePressureUnit(rawValue: tyreUnitRaw) ?? .bar
                     ForEach(topLayoutStore.config.stageBadges.filter(\.enabled)) { badge in
@@ -123,7 +136,101 @@ struct Studio3DCarView: View {
                 .font(.system(size: 10))
                 .foregroundStyle(theme.tertiaryText)
         }
+        .task(id: stageReloadToken) {
+            await loadStageModel()
+        }
+        .onChange(of: stagePaintSwatchID) { _, _ in
+            applyStagePaint()
+        }
+    }
 
+    // MARK: - 主页 3D 车模（跟随模型库选择与车漆）
+
+    /// 该车在「模型库」中明确选中的模型（"bundled:<id>" / "cloud:<id>"）；未选择时回退静态车图。
+    private var selectedStageKey: String {
+        modelSelectionStore.selectionKey(vehicleKey: vin) ?? ""
+    }
+
+    private var stageCloudPackID: String? {
+        let key = selectedStageKey
+        guard key.hasPrefix("cloud:") else { return nil }
+        return String(key.dropFirst("cloud:".count))
+    }
+
+    private var stagePaintSwatchID: String {
+        guard let packID = stageCloudPackID else { return "original" }
+        return paintStore.swatchID(packID: packID, vehicleKey: vin) ?? "original"
+    }
+
+    private var stageReloadToken: String {
+        "\(vin)|\(selectedStageKey)"
+    }
+
+    @MainActor
+    private func loadStageModel() async {
+        let key = selectedStageKey
+        if key.isEmpty {
+            stageScene = nil
+            stagePaintApplier = nil
+            stagePalette = nil
+            stageLoadedSelectionKey = ""
+            return
+        }
+        if key == stageLoadedSelectionKey, stageScene != nil { return }
+        stageLoadedSelectionKey = key
+
+        var modelURL: URL?
+        var palette: CarPaintPalette?
+        if key.hasPrefix("bundled:") {
+            let id = String(key.dropFirst("bundled:".count))
+            modelURL = CarModelCatalog.models.first(where: { $0.id == id })?.resourceURL
+        } else if key.hasPrefix("cloud:") {
+            let id = String(key.dropFirst("cloud:".count))
+            if let installed = CarModelCloudStore.installedPack(id: id) {
+                modelURL = installed.modelURL
+                palette = CarPaintPalette(manifest: installed.manifest, packID: id)
+            }
+        }
+        guard let modelURL else {
+            stageScene = nil
+            stagePaintApplier = nil
+            stagePalette = nil
+            return
+        }
+
+        let dark = theme.isDark
+        let loaded = try? await Task.detached(priority: .userInitiated) {
+            try GLBSceneLoader.loadScene(from: modelURL)
+        }.value
+        guard !Task.isCancelled, key == selectedStageKey else { return }
+        guard let scene = loaded else {
+            stageScene = nil
+            stagePaintApplier = nil
+            stagePalette = nil
+            return
+        }
+        CarModelSceneConfigurator.decorate(scene: scene, isDark: dark)
+        // 主页背景自带渐变光效，3D 场景保持透明叠加。
+        scene.background.contents = UIColor.clear
+
+        var applier: CarPaintApplier?
+        if let palette {
+            let savedID = paintStore.swatchID(packID: palette.packID, vehicleKey: vin) ?? "original"
+            let swatch = palette.swatch(id: savedID) ?? palette.defaultSwatch
+            applier = CarPaintApplier(scene: scene, materialNames: palette.materials)
+            applier?.apply(hex: swatch.hex)
+        }
+        stageScene = scene
+        stagePaintApplier = applier
+        stagePalette = palette
+    }
+
+    @MainActor
+    private func applyStagePaint() {
+        guard let applier = stagePaintApplier, let palette = stagePalette else { return }
+        let savedID = paintStore.swatchID(packID: palette.packID, vehicleKey: vin) ?? "original"
+        let swatch = palette.swatch(id: savedID) ?? palette.defaultSwatch
+        applier.apply(hex: swatch.hex)
     }
 }
 
