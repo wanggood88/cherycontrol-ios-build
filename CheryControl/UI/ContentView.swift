@@ -1428,6 +1428,13 @@ struct ProfileTabView: View {
     @State private var editingNickname = false
     @State private var nicknameDraft = ""
 
+    private var checkinSubtitle: String {
+        var parts: [String] = []
+        if let name = model.checkinDisplayName, !name.isEmpty { parts.append(name) }
+        if let points = model.checkinPoints, !points.isEmpty { parts.append("积分 " + points) }
+        return parts.isEmpty ? "奇瑞汽车 App 账号每日签到" : parts.joined(separator: " · ")
+    }
+
     var body: some View {
         let theme = StudioTheme(scheme: colorScheme)
         NavigationStack {
@@ -1470,6 +1477,51 @@ struct ProfileTabView: View {
                         .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
                         .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
                         .shadow(color: theme.cardShadow, radius: 10, y: 4)
+
+                        // Daily Check-in Card (奇瑞汽车 App 账号)
+                        if model.supportsDailyCheckin {
+                            VStack(alignment: .leading, spacing: 12) {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "calendar.badge.checkmark")
+                                        .font(.title3)
+                                        .foregroundStyle(theme.accent)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("每日签到")
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(theme.primaryText)
+                                        Text(checkinSubtitle)
+                                            .font(.caption2)
+                                            .foregroundStyle(theme.secondaryText)
+                                    }
+                                    Spacer()
+                                    Button {
+                                        Task { await model.performDailyCheckin() }
+                                    } label: {
+                                        if model.checkinLoading {
+                                            ProgressView()
+                                                .frame(width: 66)
+                                        } else {
+                                            Text("立即签到")
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(.white)
+                                                .padding(.horizontal, 12)
+                                                .padding(.vertical, 7)
+                                                .background(theme.accent, in: Capsule())
+                                        }
+                                    }
+                                    .disabled(model.checkinLoading || model.isBusy)
+                                }
+                                if let message = model.checkinMessage, !message.isEmpty {
+                                    Text(message)
+                                        .font(.caption2)
+                                        .foregroundStyle(model.checkinSucceeded ? theme.statusReady : theme.statusWarn)
+                                }
+                            }
+                            .padding(16)
+                            .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
+                            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
+                            .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                        }
 
                         // Service Protocol Switcher Card
                         VStack(alignment: .leading, spacing: 10) {
@@ -1761,6 +1813,7 @@ struct ProfileTabView: View {
             } message: {
                 Text("留空将默认显示当前车辆名称。")
             }
+            .task { await model.loadCheckinProfile() }
         }
     }
 }

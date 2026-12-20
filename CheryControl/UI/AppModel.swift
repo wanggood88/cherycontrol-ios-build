@@ -51,6 +51,11 @@ final class AppModel: ObservableObject {
     }
     @Published private(set) var provider: VehicleProvider = .chery
     @Published private(set) var deviceVerificationRequired = false
+    @Published private(set) var checkinLoading = false
+    @Published private(set) var checkinPoints: String?
+    @Published private(set) var checkinDisplayName: String?
+    @Published private(set) var checkinMessage: String?
+    @Published private(set) var checkinSucceeded = false
     private var service: (any VehicleServing)?
     private var demoSnapshots: [String: VehicleSnapshot] = [:]
     private var temperatures: [String: Int] = [:]
@@ -273,6 +278,7 @@ final class AppModel: ObservableObject {
             loggedIn = false; isDemo = false; vehicles = []; selected = nil; snapshot = .empty
             banner = .idle; deviceVerificationRequired = false; smsHint = nil; qqImageBase64 = nil; qqImagePhone = nil
             temperatures = [:]; durations = [:]; airTemperature = 24; airMinutes = 10
+            resetCheckinState()
             loggedIn = try await nextService.restore()
             await restorePendingBanner()
             if loggedIn { await loadVehiclesAndState() }
@@ -519,6 +525,56 @@ final class AppModel: ObservableObject {
         } else { await loadVehiclesAndState() }
     }
 
+    // MARK: - 每日签到（仅奇瑞汽车 App 账号）
+
+    var supportsDailyCheckin: Bool { provider == .chery && loggedIn && !isDemo }
+
+    /// 读取奇瑞汽车 App 账号昵称与积分（“我的”页显示用）。
+    func loadCheckinProfile() async {
+        guard supportsDailyCheckin, !isBusy, let service else { return }
+        isBusy = true; defer { isBusy = false }
+        do {
+            let data = try await service.accountDetails()
+            guard provider == .chery, loggedIn, !isDemo else { return }
+            checkinDisplayName = data["displayName"].text
+            checkinPoints = data["pointAccount"]["payableBalance"].text
+        } catch {
+            // 读取积分失败不弹窗、不影响其它功能；登录态失效仍按全局规则处理。
+            _ = await handleSessionExpiry(error)
+        }
+    }
+
+    /// 执行奇瑞汽车 App 每日签到（SJ10002）。
+    func performDailyCheckin() async {
+        guard supportsDailyCheckin, !isBusy, !checkinLoading, let service else { return }
+        isBusy = true; checkinLoading = true
+        defer { checkinLoading = false; isBusy = false }
+        checkinMessage = nil
+        do {
+            let response = try await service.dailySignIn()
+            guard provider == .chery, loggedIn, !isDemo else { return }
+            checkinSucceeded = true
+            let text = response["message"].text.trimmingCharacters(in: .whitespacesAndNewlines)
+            checkinMessage = text.isEmpty ? "签到成功" : text
+            if let data = try? await service.accountDetails() {
+                checkinDisplayName = data["displayName"].text
+                checkinPoints = data["pointAccount"]["payableBalance"].text
+            }
+        } catch {
+            checkinSucceeded = false
+            if let chery = error as? CheryError, case .business(let reason) = chery {
+                checkinMessage = "签到失败：" + reason
+            } else {
+                let expired = await handleSessionExpiry(error)
+                if !expired { checkinMessage = "签到失败：" + ErrorFormatter.message(for: error) }
+            }
+        }
+    }
+
+    private func resetCheckinState() {
+        checkinPoints = nil; checkinDisplayName = nil; checkinMessage = nil; checkinSucceeded = false
+    }
+
     /// The digital-key page needs a definite outcome for the vehicle-list read,
     /// independent of the selected vehicle's unrelated telemetry request.
     /// Uses the same busy/lifecycle gates as ordinary refreshes, so a foreground
@@ -739,6 +795,7 @@ final class AppModel: ObservableObject {
                 if !isDemo { try await service?.logout() }
                 isDemo = false; loggedIn = false; vehicles = []; selected = nil
                 snapshot = .empty; banner = .idle
+                resetCheckinState()
                 // Pending commands remain securely stored and reappear after a real login.
             } catch { if !(await handleSessionExpiry(error)) { alertMessage = ErrorFormatter.message(for: error) } }
         }
@@ -755,6 +812,7 @@ final class AppModel: ObservableObject {
         vehicles = []; selected = nil; snapshot = .empty
         temperatures = [:]; durations = [:]; activeAction = nil
         banner = .idle
+        resetCheckinState()
         pendingTicket = await service?.pendingCommand()
         alertMessage = expired.localizedDescription
         return true

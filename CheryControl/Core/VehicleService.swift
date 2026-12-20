@@ -216,6 +216,14 @@ public actor VehicleService {
     public func vehicles() async throws -> [Vehicle] {
         try await operation { if qqMode { return try await qqVehicles() }; return try await client.vehicles().map(Vehicle.init) }
     }
+    public func accountDetails() async throws -> JSON {
+        guard !qqMode else { throw CheryError.unsupported }
+        return try await operation { try await client.accountDetails() }
+    }
+    public func dailySignIn() async throws -> JSON {
+        guard !qqMode else { throw CheryError.unsupported }
+        return try await operation { try await client.dailySignIn() }
+    }
     public func state(vin: String) async throws -> VehicleSnapshot {
         try await operation {
             if qqMode { try await requireQQVehicle(vin); return VehicleSnapshot(from: try await client.readNtspState(vin: vin), protocolName: "qq") }

@@ -475,6 +475,85 @@ public actor CheryClient {
     }
     return try await listVehicles()
   }
+
+  // MARK: - 奇瑞汽车 App 签到 / 积分
+
+  private func freshAppToken() async throws -> String {
+    guard !(session.app["accessToken"]?.text ?? "").isEmpty else { throw CheryError.authentication }
+    if expired(session.app["expireAt"]) { try await refreshApp() }
+    guard let token = session.app["accessToken"]?.text, !token.isEmpty else { throw CheryError.authentication }
+    return token
+  }
+
+  private func consumerURL(_ path: String, query: String) throws -> URL {
+    let enc = try ProtocolCrypto.appEncrypt(query, key: key)
+    var components = URLComponents(
+      string: config.bff_base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + path)!
+    components.queryItems = [URLQueryItem(name: "encryptParam", value: enc)]
+    guard let url = components.url else { throw CheryError.invalidInput }
+    return url
+  }
+
+  private var consumerAppHeaders: [String: String] {
+    [
+      "user-agent": "Dart/3.10 (dart:io)",
+      "appversion": "3.8.7",
+      "appversioncode": "26112601",
+      "encryptflag": "true",
+      "accept": "application/json, text/plain, */*",
+      "accept-language": "zh-CN,zh;q=0.9",
+      "content-type": "application/json; charset=UTF-8",
+      "agent": "ios",
+      "request-channel": "app",
+    ]
+  }
+
+  /// 奇瑞汽车 App 当前账号资料（昵称、积分余额等，data.pointAccount.payableBalance）。
+  public func accountDetails() async throws -> JSON {
+    try begin()
+    defer { active = false }
+    guard loginChannel == .app else { throw CheryError.unsupported }
+    let token = try await freshAppToken()
+    let url = try consumerURL("/web/user/current/details", query: "access_token=\(token)&terminal=3")
+    let value = try await http("GET", url, consumerAppHeaders, nil)
+    if value["status"].text == "401" { throw CheryError.authentication }
+    guard value["status"].text == "200" else {
+      throw CheryError.business(consumerMessage(value))
+    }
+    return value["data"]
+  }
+
+  /// 奇瑞汽车 App 每日签到（eventCode SJ10002）。返回原始响应，status == 200 视为成功。
+  public func dailySignIn() async throws -> JSON {
+    try begin()
+    defer { active = false }
+    guard loginChannel == .app else { throw CheryError.unsupported }
+    let token = try await freshAppToken()
+    let url = try consumerURL("/web/event/trigger", query: "access_token=\(token)&")
+    let payload = try JSON.object(["eventCode": .string("SJ10002")]).compact()
+    let body = try ProtocolCrypto.appEncrypt(payload, key: key)
+    let headers = [
+      "Content-Type": "application/json",
+      "Accept": "*/*",
+      "Authorization": "Bearer " + token,
+      "encryptflag": "true",
+      "Accept-Language": "zh-CN,zh",
+      "Origin": "https://hybrid-sapp.chery.cn",
+      "User-Agent": "ios/1.0.0",
+      "Referer": "https://hybrid-sapp.chery.cn/",
+    ]
+    let value = try await http("POST", url, headers, body)
+    if value["status"].text == "401" { throw CheryError.authentication }
+    guard value["status"].text == "200" else {
+      throw CheryError.business(consumerMessage(value))
+    }
+    return value
+  }
+
+  private func consumerMessage(_ value: JSON) -> String {
+    let message = value["message"].text.trimmingCharacters(in: .whitespacesAndNewlines)
+    return message.isEmpty ? value["status"].text : message
+  }
   private func stspRequest(_ path: String, body: JSON, key: Data?, settings: JSON) async throws -> JSON {
     let token = session.sdk["sdk_token"]?.text ?? "", brand = settings["brand"].text
     guard let url = URL(string: settings["base_url"].text.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + path), url.scheme == "https" else { throw CheryError.invalidInput }

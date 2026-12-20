@@ -28,6 +28,8 @@ public protocol VehicleServing: Actor {
     func result(wait: Bool, timeout: TimeInterval, interval: TimeInterval) async throws -> CommandResult
     func dismissPendingCommand(expectedSequence: String) async throws
     func logout() async throws
+    func accountDetails() async throws -> JSON
+    func dailySignIn() async throws -> JSON
     #if DEBUG
     func inspectPlatformCredentials() async throws -> [String: Bool]
     #endif
@@ -42,5 +44,7 @@ public extension VehicleServing {
     func result(wait: Bool) async throws -> CommandResult { try await result(wait: wait, timeout: 50, interval: 3) }
     func sendDeviceCode(phone: String) async throws { throw CheryError.unsupported }
     func verifyDevice(phone: String, code: String) async throws { throw CheryError.unsupported }
+    func accountDetails() async throws -> JSON { throw CheryError.unsupported }
+    func dailySignIn() async throws -> JSON { throw CheryError.unsupported }
 }
 extension VehicleService: VehicleServing {}
