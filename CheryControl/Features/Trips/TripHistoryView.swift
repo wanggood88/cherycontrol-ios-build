@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import CheryVehicleSDK
 
 /// 历史行程加载器：按平台选择最优查询路径并统一成 TripHistoryEntry。
 @MainActor
