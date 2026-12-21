@@ -507,7 +507,7 @@ struct HomeTopLayoutSettingsView: View {
 
                     // Section 3: 4-Corner Car Stage Badges
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("车模四角标签（可自定义绑定车况字段）")
+                        Text("车模悬浮标签（可选 · 四轮胎压已移至胎压面板）")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(theme.secondaryText)
                             .padding(.horizontal, 4)
@@ -522,7 +522,7 @@ struct HomeTopLayoutSettingsView: View {
                         }
                         .glassCard(theme, radius: 24)
 
-                        Text("默认显示四轮胎压（无胎压数值但有低压报警字段时自动显示「正常 / 低压报警」）。也可点击任意角标绑定电池温度、总电压、CLTC 续航等任意原始车况字段，或单独关闭隐藏。")
+                        Text("新版首页已用「TPMS 胎压监测」面板按真实车轮位置集中显示四轮胎压（低压自动高亮），原四轮胎压角标不再叠加在车模上。将任意角标改绑其他字段（如电池温度、总电压、CLTC 续航）后，它仍会作为自定义悬浮标签显示在车模上。")
                             .font(.caption2)
                             .foregroundStyle(theme.tertiaryText)
                             .padding(.horizontal, 4)

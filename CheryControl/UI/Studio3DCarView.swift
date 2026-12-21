@@ -13,6 +13,8 @@ struct Studio3DCarView: View {
     let isLocked: Bool?
     let updatedAt: String
     var onCustomizeBadges: (() -> Void)? = nil
+    var maxHeight: CGFloat = 235
+    var showsBadges: Bool = true
 
     @ObservedObject private var photoStore = VehiclePhotoStore.shared
     @ObservedObject private var topLayoutStore = HomeTopLayoutStore.shared
@@ -108,30 +110,33 @@ struct Studio3DCarView: View {
                     )
                     }
 
-                    let unit = TyrePressureUnit(rawValue: tyreUnitRaw) ?? .bar
-                    ForEach(topLayoutStore.config.stageBadges.filter(\.enabled)) { badge in
-                        let anchor = photoStore.anchor(for: badge.id, vin: vin)
-                        let resolved = StageBadgeResolver.resolve(
-                            badge: badge,
-                            car: car,
-                            snapshot: snapshot,
-                            tyreUnit: unit,
-                            showTyreTemperature: showTyreTemperature,
-                            theme: theme
-                        )
-                        StageMetricBadge(resolved: resolved, theme: theme)
-                            .onLongPressGesture(minimumDuration: 0.45) {
-                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                                onCustomizeBadges?()
-                            }
-                            .position(
-                                x: anchor.x * w + dragOffset.width * 0.08,
-                                y: anchor.y * h + dragOffset.height * 0.06
+                    if showsBadges {
+                        let unit = TyrePressureUnit(rawValue: tyreUnitRaw) ?? .bar
+                        // 四轮胎压改由首页「TPMS 胎压监测」面板统一显示；此处仅保留用户自定义的其他悬浮标签。
+                        ForEach(topLayoutStore.config.stageBadges.filter { $0.enabled && !$0.isDefaultTyre }) { badge in
+                            let anchor = photoStore.anchor(for: badge.id, vin: vin)
+                            let resolved = StageBadgeResolver.resolve(
+                                badge: badge,
+                                car: car,
+                                snapshot: snapshot,
+                                tyreUnit: unit,
+                                showTyreTemperature: showTyreTemperature,
+                                theme: theme
                             )
+                            StageMetricBadge(resolved: resolved, theme: theme)
+                                .onLongPressGesture(minimumDuration: 0.45) {
+                                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                    onCustomizeBadges?()
+                                }
+                                .position(
+                                    x: anchor.x * w + dragOffset.width * 0.08,
+                                    y: anchor.y * h + dragOffset.height * 0.06
+                                )
+                        }
                     }
                 }
             }
-            .frame(maxHeight: 235)
+            .frame(maxHeight: maxHeight)
 
             Text("更新于 \(updatedAt)")
                 .font(.system(size: 10))

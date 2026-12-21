@@ -173,33 +173,8 @@ private struct PreparedHomeQuickAction {
 // MARK: - 3-Tab Shell (爱车 / 车辆 / 我的)
 
 struct MainTabView: View {
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var selection: AppTab = .garage
-
     var body: some View {
-        let theme = StudioTheme(scheme: colorScheme)
-        ZStack(alignment: .bottom) {
-            TabView(selection: $selection) {
-                GarageView()
-                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 64) }
-                    .tag(AppTab.garage)
-                    .toolbar(.hidden, for: .tabBar)
-
-                VehicleTabView()
-                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 64) }
-                    .tag(AppTab.vehicle)
-                    .toolbar(.hidden, for: .tabBar)
-
-                ProfileTabView()
-                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 64) }
-                    .tag(AppTab.profile)
-                    .toolbar(.hidden, for: .tabBar)
-            }
-            .tint(theme.accent)
-
-            StudioFloatingTabBar(selection: $selection, theme: theme)
-        }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
+        GarageView()
     }
 }
 
@@ -478,6 +453,8 @@ struct GarageView: View {
     @State private var closureOperation: String?
     @State private var showLocation = false
     @State private var showTripHistory = false
+    @State private var showVehicleCenter = false
+    @State private var showProfile = false
     #if BLUETOOTH_KEYS_ENABLED
     @State private var showBluetoothKey = false
     #endif
@@ -490,284 +467,21 @@ struct GarageView: View {
 
     var body: some View {
         let theme = StudioTheme(scheme: colorScheme)
-        ZStack(alignment: .top) {
-            StudioBackdrop(theme: theme)
-
-            // Dynamic Ambient Studio Spotlight reacting to live vehicle state
-            RadialGradient(
-                colors: [ambientAuraColor(theme: theme).opacity(theme.isDark ? 0.16 : 0.10), .clear],
-                center: UnitPoint(x: 0.5, y: 0.34),
-                startRadius: 16,
-                endRadius: 270
-            )
-            .ignoresSafeArea()
-            .animation(.easeInOut(duration: 0.55), value: model.snapshot.isEngineRunning)
-            .animation(.easeInOut(duration: 0.55), value: model.snapshot.isAirOn)
-            .animation(.easeInOut(duration: 0.55), value: model.snapshot.isLocked)
-
-            VStack(spacing: 0) {
-                topBar(theme: theme)
-                    .padding(.horizontal, 18)
-                    .padding(.top, 6)
-
+        let palette = HudPalette(theme: theme)
+        GeometryReader { geo in
+            let layout = CockpitLayout(size: geo.size)
+            ZStack(alignment: .top) {
+                HudBackdrop(palette: palette)
                 if let car = model.selected {
-                    if homeTopLayout.config.order == .telemetryFirst {
-                        telemetrySection(car: car, theme: theme)
-                        Spacer(minLength: 4)
-                        carStageSection(car: car, theme: theme)
-                        Spacer(minLength: 4)
+                    if layout.isLandscape {
+                        landscapeCockpit(car: car, theme: theme, palette: palette, size: geo.size)
                     } else {
-                        Spacer(minLength: 4)
-                        carStageSection(car: car, theme: theme)
-                        Spacer(minLength: 4)
-                        telemetrySection(car: car, theme: theme)
-                            .padding(.bottom, 6)
+                        portraitCockpit(car: car, theme: theme, palette: palette, size: geo.size)
                     }
-
-                    // One-Tap Scene Macros Strip (hidden completely when user has no macros)
-                    if !macroStore.macros.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(macroStore.macros) { macro in
-                                let isRunningThis = macroStore.runningMacroID == macro.id
-                                Button {
-                                    if isRunningThis {
-                                        macroStore.cancelRunning()
-                                    } else {
-                                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                                        pendingMacro = macro
-                                    }
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        if isRunningThis {
-                                            ProgressView().controlSize(.mini).tint(theme.accent)
-                                        } else {
-                                            Image(systemName: macro.icon)
-                                                .font(.system(size: 11, weight: .semibold))
-                                                .foregroundStyle(theme.accent)
-                                        }
-                                        Text(isRunningThis ? "停止" : macro.name)
-                                            .font(.system(size: 11.5, weight: .semibold))
-                                            .foregroundStyle(theme.primaryText)
-                                    }
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 7)
-                                    .background(isRunningThis ? AnyShapeStyle(theme.accent.opacity(0.2)) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
-                                    .overlay(
-                                        Capsule().stroke(
-                                            isRunningThis ? AnyShapeStyle(theme.accent.opacity(0.6)) : AnyShapeStyle(theme.borderGradient),
-                                            lineWidth: 1
-                                        )
-                                    )
-                                    .shadow(color: theme.cardShadow, radius: 5, y: 2)
-                                }
-                                .contextMenu {
-                                    Button {
-                                        pendingMacro = macro
-                                    } label: {
-                                        Label("立即执行", systemImage: "play.fill")
-                                    }
-                                    Button {
-                                        editingMacro = macro
-                                    } label: {
-                                        Label("编辑组合", systemImage: "pencil")
-                                    }
-                                    Button(role: .destructive) {
-                                        macroStore.delete(macro.id)
-                                    } label: {
-                                        Label("删除组合", systemImage: "trash")
-                                    }
-                                }
-                                .disabled((controlsDisabled && !isRunningThis) || (macroStore.runningMacroID != nil && !isRunningThis))
-                            }
-
-                            Button {
-                                showingNewMacro = true
-                            } label: {
-                                Image(systemName: "plus")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(theme.secondaryText)
-                                    .frame(width: 28, height: 28)
-                                    .background(theme.pillSurface, in: Circle())
-                                    .overlay(Circle().stroke(theme.borderGradient, lineWidth: 1))
-                            }
-                            }
-                            .padding(.horizontal, 18)
-                        }
-                        .padding(.bottom, 8)
-                    }
-
-                    // Bottom Glass Control Dock (3-Circle Hero + 3x2 Grid)
-                    VStack(spacing: 16) {
-                        HStack(spacing: 0) {
-                            Spacer()
-
-                            DockCircleButton(
-                                title: "闪灯鸣笛",
-                                icon: "speaker.wave.3.fill",
-                                size: 52,
-                                theme: theme,
-                                isActive: false,
-                                isLoading: model.activeAction == .findCar,
-                                disabled: controlsDisabled
-                            ) {
-                                trigger(.findCar)
-                            }
-
-                            Spacer()
-
-                            if car.prefersClimateHomeControl {
-                                let airOn = model.snapshot.isAirOn == true
-                                DockHeroStartButton(
-                                    title: airOn ? "关闭空调" : "开启空调",
-                                    icon: "fan.fill",
-                                    theme: theme,
-                                    isRunning: airOn,
-                                    isLoading: model.activeAction == .airOn || model.activeAction == .airOff,
-                                    disabled: controlsDisabled,
-                                    requiresHold: false
-                                ) {
-                                    showClimate = true
-                                }
-                            } else {
-                                let running = model.snapshot.isEngineRunning == true
-                                let engineNeedsHold = holdEngineControl && !model.confirmAllActions
-                                DockHeroStartButton(
-                                    title: running ? "熄火" : "启动车辆",
-                                    icon: "power",
-                                    theme: theme,
-                                    isRunning: running,
-                                    isLoading: model.activeAction == .engineStart || model.activeAction == .engineStop,
-                                    disabled: controlsDisabled,
-                                    requiresHold: engineNeedsHold
-                                ) {
-                                    trigger(running ? .engineStop : .engineStart, skipConfirm: engineNeedsHold)
-                                }
-                            }
-
-                            Spacer()
-
-                            let isLocked = model.snapshot.isLocked
-                            let unlockNeedsHold = isLocked == true && holdUnlockControl && !model.confirmAllActions
-                            DockCircleButton(
-                                title: isLocked == true ? "解锁" : "上锁",
-                                icon: isLocked == true ? "lock.open.fill" : "lock.fill",
-                                size: 52,
-                                theme: theme,
-                                isActive: isLocked == false,
-                                isLoading: model.activeAction == .lock || model.activeAction == .unlock,
-                                disabled: controlsDisabled,
-                                requiresHold: unlockNeedsHold
-                            ) {
-                                trigger(isLocked == true ? .unlock : .lock, skipConfirm: unlockNeedsHold)
-                            }
-
-                            Spacer()
-                        }
-                        .padding(.top, 4)
-
-                        LazyVGrid(columns: gridColumns, spacing: 10) {
-                            DockGridButton(
-                                title: model.snapshot.isAirOn == true ? "空调 \(model.airTemperature)°" : "空调",
-                                icon: "fan.fill",
-                                theme: theme,
-                                isActive: model.snapshot.isAirOn == true,
-                                isLoading: model.activeAction == .airOn || model.activeAction == .airOff,
-                                disabled: controlsDisabled,
-                                isSpinning: model.snapshot.isAirOn == true
-                            ) {
-                                showClimate = true
-                            }
-
-                            DockGridButton(
-                                title: "车窗通风",
-                                icon: "wind",
-                                theme: theme,
-                                isActive: model.snapshot.windowState == "通风中",
-                                isLoading: model.activeAction == .windowVent,
-                                disabled: controlsDisabled
-                            ) {
-                                trigger(.windowVent)
-                            }
-
-                            DockGridButton(
-                                title: "关车窗",
-                                icon: "arrow.up.to.line",
-                                theme: theme,
-                                isActive: false,
-                                isLoading: model.activeAction == .windowClose,
-                                disabled: controlsDisabled
-                            ) {
-                                trigger(.windowClose)
-                            }
-
-                            let permissions = model.permissions(for: car)
-                            if permissions.allows("basic:tailgateOpen", vehicle: car) || permissions.allows("basic:tailgateClose", vehicle: car) {
-                            DockGridButton(
-                                title: car.isZhiyun && permissions.tailgateOpen != true && permissions.tailgateClose != true ? "后备箱解锁" : "尾门开关",
-                                icon: "car.rear",
-                                theme: theme,
-                                isActive: false,
-                                isLoading: model.activeAction == .tailgateOpen,
-                                disabled: controlsDisabled,
-                                requiresHold: false
-                            ) {
-                                if car.isZhiyun && permissions.tailgateOpen != true && permissions.tailgateClose != true {
-                                    sendConfigured(title: "后备箱解锁", action: "zhiyun:trunkUnlock", params: [:], for: car)
-                                } else { closureOperation = "tailgate" }
-                            }
-                            }
-
-                            if permissions.allows(car.isZhiyun ? "zhiyun:sunroofOpen" : "sunroof", vehicle: car) {
-                            DockGridButton(
-                                title: "天窗控制",
-                                icon: "sun.max",
-                                theme: theme,
-                                isActive: false,
-                                isLoading: false,
-                                disabled: controlsDisabled
-                            ) {
-                                closureOperation = "sunroof"
-                            }
-                            }
-
-                            DockGridButton(
-                                title: "车辆位置",
-                                icon: "location.fill",
-                                theme: theme,
-                                isActive: false,
-                                isLoading: false,
-                                disabled: model.isBusy
-                            ) {
-                                showLocation = true
-                            }
-                        }
-                    }
-                    .padding(16)
-                    .glassCard(theme, radius: 34)
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 10)
                 } else {
-                    Spacer()
-                    ContentUnavailableView(
-                        "暂无绑定车辆",
-                        systemImage: "car.2",
-                        description: Text("点击右上角刷新，或检查官方 App 绑定状态。")
-                    )
-                    Spacer()
+                    emptyCockpit(palette: palette)
                 }
-            }
-
-            if model.banner != .idle {
-                FloatingToast(
-                    banner: model.banner,
-                    theme: theme,
-                    onQuery: { Task { await model.checkPendingReceipt() } },
-                    onDismiss: { Task { await model.dismissPendingCommand() } }
-                )
-                .padding(.top, 56)
-                .padding(.horizontal, 18)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                hudBanner(theme: theme, compact: layout.isLandscape)
             }
         }
         .animation(.snappy(duration: 0.25), value: model.banner)
@@ -885,8 +599,501 @@ struct GarageView: View {
             .environmentObject(model)
         }
         #endif
-
+        .sheet(isPresented: $showVehicleCenter) {
+            VehicleTabView(onClose: { showVehicleCenter = false })
+                .environmentObject(model)
+        }
+        .sheet(isPresented: $showProfile) {
+            ProfileTabView(onClose: { showProfile = false })
+                .environmentObject(model)
+        }
     }
+
+    // MARK: - 单一座舱页（自动适配横竖屏）
+
+    private func portraitCockpit(car: Vehicle, theme: StudioTheme, palette: HudPalette, size: CGSize) -> some View {
+        let stageHeight = min(max(size.height * 0.33, 208), 292)
+        return ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 12) {
+                hudTopBar(car: car, palette: palette)
+                hudTelemetry(car: car, theme: theme, palette: palette)
+                hudNotices(car: car, theme: theme, palette: palette)
+                hudStage(car: car, theme: theme, palette: palette, maxHeight: stageHeight)
+                HudTyrePanel(tyres: model.snapshot.tyres, palette: palette)
+                hudControlDeck(car: car, theme: theme, palette: palette, compact: false)
+                hudMacrosRow(palette: palette)
+                hudFooter(palette: palette)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 2)
+            .padding(.bottom, 18)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
+        }
+        .refreshable { await model.refresh() }
+    }
+
+    private func landscapeCockpit(car: Vehicle, theme: StudioTheme, palette: HudPalette, size: CGSize) -> some View {
+        let rightWidth = max(292, min(size.width * 0.43, 420))
+        return VStack(spacing: 6) {
+            hudTopBar(car: car, palette: palette)
+                .padding(.horizontal, 16)
+                .padding(.top, 2)
+            HStack(alignment: .top, spacing: 12) {
+                hudStage(car: car, theme: theme, palette: palette, maxHeight: nil)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 10) {
+                        hudTelemetry(car: car, theme: theme, palette: palette)
+                        hudNotices(car: car, theme: theme, palette: palette)
+                        HudTyrePanel(tyres: model.snapshot.tyres, palette: palette)
+                        hudControlDeck(car: car, theme: theme, palette: palette, compact: true)
+                        hudMacrosRow(palette: palette)
+                        hudFooter(palette: palette)
+                    }
+                    .padding(.bottom, 14)
+                }
+                .frame(width: rightWidth)
+            }
+            .padding(.horizontal, 14)
+            .padding(.bottom, 6)
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private func emptyCockpit(palette: HudPalette) -> some View {
+        VStack(spacing: 14) {
+            Image(systemName: "car.2.fill")
+                .font(.system(size: 40, weight: .light))
+                .foregroundStyle(palette.accent.opacity(0.75))
+            Text("暂无绑定车辆")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(palette.text)
+            Text("点击右上角刷新，或检查官方 App 绑定状态。")
+                .font(.caption)
+                .foregroundStyle(palette.subtext)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: - 顶栏
+
+    private func hudTopBar(car: Vehicle, palette: HudPalette) -> some View {
+        HStack(spacing: 6) {
+            Menu {
+                ForEach(model.vehicles) { item in
+                    Button {
+                        model.selectVehicle(item)
+                    } label: {
+                        Label("\(item.name) · \(item.shortVIN)", systemImage: item.controlID == car.controlID ? "checkmark" : "car")
+                    }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    ZStack {
+                        Circle()
+                            .fill(palette.accent.opacity(0.16))
+                            .frame(width: 28, height: 28)
+                        Image(systemName: "car.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(palette.accent)
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(car.name)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(palette.text)
+                            .lineLimit(1)
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(palette.good)
+                                .frame(width: 5, height: 5)
+                            Text(model.isDemo ? "演示模式" : "在线 · " + car.platformLabel)
+                                .font(.system(size: 9, weight: .medium))
+                                .foregroundStyle(palette.subtext)
+                                .lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: 106, alignment: .leading)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(palette.faint)
+                }
+                .padding(.leading, 6)
+                .padding(.trailing, 10)
+                .frame(height: 40)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.panel))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.stroke, lineWidth: 0.9))
+            }
+            .disabled(model.isBusy)
+            .accessibilityLabel("切换车辆，当前 \(car.name)")
+
+            Spacer(minLength: 4)
+
+            hudIconButton("clock.arrow.circlepath", palette: palette, label: "历史行程") { showTripHistory = true }
+            hudIconButton("square.grid.2x2", palette: palette, label: "车辆中心") { showVehicleCenter = true }
+            hudIconButton("person", palette: palette, label: "我的") { showProfile = true }
+            hudIconButton("arrow.clockwise", palette: palette, label: "刷新车况") { Task { await model.refresh() } }
+                .disabled(model.isBusy)
+        }
+    }
+
+    private func hudIconButton(_ icon: String, palette: HudPalette, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(palette.text.opacity(0.92))
+                .frame(width: 34, height: 34)
+                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(palette.panel))
+                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(palette.stroke, lineWidth: 0.9))
+        }
+        .buttonStyle(StudioPressStyle())
+        .accessibilityLabel(label)
+    }
+
+    // MARK: - 车况区
+
+    private func hudTelemetry(car: Vehicle, theme: StudioTheme, palette: HudPalette) -> some View {
+        HudTelemetryStrip(slots: homeTopLayout.config.slots, car: car, snapshot: model.snapshot, palette: palette, theme: theme)
+            .onLongPressGesture(minimumDuration: 0.45) {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                showHomeTopLayout = true
+            }
+            .accessibilityHint("长按自定义首页数据栏位")
+    }
+
+    @ViewBuilder
+    private func hudNotices(car: Vehicle, theme: StudioTheme, palette: HudPalette) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: model.isDemo ? "play.circle" : "cloud")
+            Text(model.isDemo ? "演示车况" : (model.snapshot.freshnessNotice ?? "云端车况 · 按车辆上报时间显示"))
+            Spacer(minLength: 0)
+        }
+        .font(.system(size: 10.5, weight: .medium))
+        .foregroundStyle(palette.faint)
+        .padding(.horizontal, 4)
+
+        #if BLUETOOTH_KEYS_ENABLED
+        #if DEBUG
+        HomeKeyConnectionNotice(vin: car.vin, theme: theme) { showBluetoothKey = true }
+        #else
+        if !model.isDemo {
+            HomeKeyConnectionNotice(vin: car.vin, theme: theme) { showBluetoothKey = true }
+        }
+        #endif
+        #endif
+
+        if model.snapshot.hasElectricEnergy && !car.isPureElectric {
+            HybridElectricStrip(snapshot: model.snapshot, theme: theme)
+        } else if car.isPureElectric && (model.snapshot.electricRangeCltcKm != "—" || model.snapshot.electricRangeWltcKm != "—") {
+            HStack(spacing: 12) {
+                if model.snapshot.electricRangeCltcKm != "—" {
+                    Text("CLTC \(model.snapshot.electricRangeCltcKm) km")
+                }
+                if model.snapshot.electricRangeWltcKm != "—" {
+                    Text("WLTC \(model.snapshot.electricRangeWltcKm) km")
+                }
+            }
+            .font(.system(size: 10.5, weight: .medium, design: .rounded))
+            .foregroundStyle(palette.faint)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+        }
+
+        let closure = VehicleClosureStatus(snapshot: model.snapshot)
+        if closure.hasUnclosed {
+            HStack(spacing: 8) {
+                Label(closure.title, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(palette.warn)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(palette.warn.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().strokeBorder(palette.warn.opacity(0.36), lineWidth: 0.8))
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 2)
+        }
+    }
+
+    // MARK: - 3D 车模舞台（横屏占满左栏，不被控制区遮挡）
+
+    private func hudStage(car: Vehicle, theme: StudioTheme, palette: HudPalette, maxHeight: CGFloat?) -> some View {
+        ZStack {
+            HudPedestal(palette: palette)
+            Studio3DCarView(
+                car: car,
+                snapshot: model.snapshot,
+                vin: car.vin,
+                vehicleName: car.name,
+                theme: theme,
+                tyres: model.snapshot.tyres,
+                isFlashing: model.activeAction == .findCar,
+                isEngineRunning: model.snapshot.isEngineRunning == true,
+                isLocked: model.snapshot.isLocked,
+                updatedAt: model.snapshot.updatedAt,
+                maxHeight: maxHeight ?? .infinity,
+                showsBadges: false
+            )
+            .padding(.horizontal, 8)
+            HudStageOverlay(palette: palette)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(maxHeight: maxHeight ?? .infinity)
+    }
+
+    // MARK: - 控制区
+
+    private func hudControlDeck(car: Vehicle, theme: StudioTheme, palette: HudPalette, compact: Bool) -> some View {
+        let heroSize: CGFloat = compact ? 66 : 76
+        let sideSize: CGFloat = compact ? 48 : 54
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
+        return VStack(spacing: compact ? 8 : 12) {
+            HStack(alignment: .top, spacing: 0) {
+                Spacer(minLength: 0)
+                HudOrbButton(
+                    title: "闪灯鸣笛",
+                    icon: "speaker.wave.3.fill",
+                    palette: palette,
+                    accent: palette.accent,
+                    size: sideSize,
+                    isLoading: model.activeAction == .findCar,
+                    disabled: controlsDisabled
+                ) {
+                    trigger(.findCar)
+                }
+                Spacer(minLength: 0)
+                if car.prefersClimateHomeControl {
+                    let airOn = model.snapshot.isAirOn == true
+                    HudOrbButton(
+                        title: airOn ? "关闭空调" : "开启空调",
+                        icon: "fan.fill",
+                        palette: palette,
+                        accent: palette.accent,
+                        size: heroSize,
+                        isActive: airOn,
+                        isLoading: model.activeAction == .airOn || model.activeAction == .airOff,
+                        disabled: controlsDisabled
+                    ) {
+                        showClimate = true
+                    }
+                } else {
+                    let running = model.snapshot.isEngineRunning == true
+                    let engineNeedsHold = holdEngineControl && !model.confirmAllActions
+                    HudOrbButton(
+                        title: running ? "熄火" : "启动车辆",
+                        icon: "power",
+                        palette: palette,
+                        accent: palette.good,
+                        size: heroSize,
+                        isActive: running,
+                        isLoading: model.activeAction == .engineStart || model.activeAction == .engineStop,
+                        disabled: controlsDisabled,
+                        requiresHold: engineNeedsHold
+                    ) {
+                        trigger(running ? .engineStop : .engineStart, skipConfirm: engineNeedsHold)
+                    }
+                }
+                Spacer(minLength: 0)
+                let isLocked = model.snapshot.isLocked
+                let unlockNeedsHold = isLocked == true && holdUnlockControl && !model.confirmAllActions
+                HudOrbButton(
+                    title: isLocked == true ? "解锁" : "上锁",
+                    icon: isLocked == true ? "lock.open.fill" : "lock.fill",
+                    palette: palette,
+                    accent: palette.warn,
+                    size: sideSize,
+                    isActive: isLocked == false,
+                    isLoading: model.activeAction == .lock || model.activeAction == .unlock,
+                    disabled: controlsDisabled,
+                    requiresHold: unlockNeedsHold
+                ) {
+                    trigger(isLocked == true ? .unlock : .lock, skipConfirm: unlockNeedsHold)
+                }
+                Spacer(minLength: 0)
+            }
+
+            LazyVGrid(columns: columns, spacing: 8) {
+                HudActionChip(title: "行程记录", icon: "clock.arrow.circlepath", palette: palette) {
+                    showTripHistory = true
+                }
+                HudActionChip(
+                    title: model.snapshot.isAirOn == true ? "空调 \(model.airTemperature)°" : "空调",
+                    icon: "fan.fill",
+                    palette: palette,
+                    isActive: model.snapshot.isAirOn == true,
+                    isLoading: model.activeAction == .airOn || model.activeAction == .airOff,
+                    disabled: controlsDisabled,
+                    isSpinning: model.snapshot.isAirOn == true
+                ) {
+                    showClimate = true
+                }
+                HudActionChip(
+                    title: "车窗通风",
+                    icon: "wind",
+                    palette: palette,
+                    isActive: model.snapshot.windowState == "通风中",
+                    isLoading: model.activeAction == .windowVent,
+                    disabled: controlsDisabled
+                ) {
+                    trigger(.windowVent)
+                }
+                HudActionChip(
+                    title: "关车窗",
+                    icon: "arrow.up.to.line",
+                    palette: palette,
+                    isLoading: model.activeAction == .windowClose,
+                    disabled: controlsDisabled
+                ) {
+                    trigger(.windowClose)
+                }
+
+                let permissions = model.permissions(for: car)
+                if permissions.allows("basic:tailgateOpen", vehicle: car) || permissions.allows("basic:tailgateClose", vehicle: car) {
+                    HudActionChip(
+                        title: car.isZhiyun && permissions.tailgateOpen != true && permissions.tailgateClose != true ? "后备箱解锁" : "尾门开关",
+                        icon: "car.rear",
+                        palette: palette,
+                        isLoading: model.activeAction == .tailgateOpen,
+                        disabled: controlsDisabled
+                    ) {
+                        if car.isZhiyun && permissions.tailgateOpen != true && permissions.tailgateClose != true {
+                            sendConfigured(title: "后备箱解锁", action: "zhiyun:trunkUnlock", params: [:], for: car)
+                        } else {
+                            closureOperation = "tailgate"
+                        }
+                    }
+                }
+                if permissions.allows(car.isZhiyun ? "zhiyun:sunroofOpen" : "sunroof", vehicle: car) {
+                    HudActionChip(title: "天窗控制", icon: "sun.max", palette: palette, disabled: controlsDisabled) {
+                        closureOperation = "sunroof"
+                    }
+                }
+                HudActionChip(title: "车辆位置", icon: "location.fill", palette: palette, disabled: model.isBusy) {
+                    showLocation = true
+                }
+            }
+        }
+        .padding(compact ? 12 : 14)
+        .hudPanel(palette, radius: 26)
+    }
+
+    // MARK: - 一键场景 / 底部入口
+
+    @ViewBuilder
+    private func hudMacrosRow(palette: HudPalette) -> some View {
+        if !macroStore.macros.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(macroStore.macros) { macro in
+                        let isRunningThis = macroStore.runningMacroID == macro.id
+                        Button {
+                            if isRunningThis {
+                                macroStore.cancelRunning()
+                            } else {
+                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                pendingMacro = macro
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                if isRunningThis {
+                                    ProgressView().controlSize(.mini).tint(palette.accent)
+                                } else {
+                                    Image(systemName: macro.icon)
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(palette.accent)
+                                }
+                                Text(isRunningThis ? "停止" : macro.name)
+                                    .font(.system(size: 11.5, weight: .semibold))
+                                    .foregroundStyle(palette.text)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(Capsule().fill(isRunningThis ? palette.accent.opacity(0.18) : palette.panel))
+                            .overlay(Capsule().strokeBorder(isRunningThis ? palette.accent.opacity(0.7) : palette.stroke, lineWidth: 0.9))
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button {
+                                pendingMacro = macro
+                            } label: {
+                                Label("立即执行", systemImage: "play.fill")
+                            }
+                            Button {
+                                editingMacro = macro
+                            } label: {
+                                Label("编辑组合", systemImage: "pencil")
+                            }
+                            Button(role: .destructive) {
+                                macroStore.delete(macro.id)
+                            } label: {
+                                Label("删除组合", systemImage: "trash")
+                            }
+                        }
+                        .disabled((controlsDisabled && !isRunningThis) || (macroStore.runningMacroID != nil && !isRunningThis))
+                    }
+                    Button {
+                        showingNewMacro = true
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(palette.subtext)
+                            .frame(width: 32, height: 32)
+                            .background(Circle().fill(palette.panel))
+                            .overlay(Circle().strokeBorder(palette.stroke, lineWidth: 0.9))
+                    }
+                    .accessibilityLabel("新建一键场景")
+                }
+                .padding(.horizontal, 2)
+                .padding(.vertical, 2)
+            }
+        }
+    }
+
+    private func hudFooter(palette: HudPalette) -> some View {
+        HStack(spacing: 10) {
+            Button {
+                showTripHistory = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text("历史行程")
+                        .font(.system(size: 11.5, weight: .semibold))
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 8, weight: .bold))
+                }
+                .foregroundStyle(palette.accent)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(palette.accent.opacity(palette.isDark ? 0.12 : 0.10)))
+                .overlay(Capsule().strokeBorder(palette.accent.opacity(0.35), lineWidth: 0.8))
+            }
+            .buttonStyle(StudioPressStyle())
+            Spacer(minLength: 0)
+            Text(model.isDemo ? "DEMO MODE" : "CHERY · LINK")
+                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                .tracking(1.1)
+                .foregroundStyle(palette.faint)
+        }
+        .padding(.horizontal, 2)
+    }
+
+    @ViewBuilder
+    private func hudBanner(theme: StudioTheme, compact: Bool) -> some View {
+        if model.banner != .idle {
+            FloatingToast(
+                banner: model.banner,
+                theme: theme,
+                onQuery: { Task { await model.checkPendingReceipt() } },
+                onDismiss: { Task { await model.dismissPendingCommand() } }
+            )
+            .padding(.top, compact ? 48 : 58)
+            .padding(.horizontal, 18)
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
+
 
     @ViewBuilder
     private func telemetrySection(car: Vehicle, theme: StudioTheme) -> some View {
@@ -1206,6 +1413,7 @@ private struct BluetoothKeyStatusButton: View {
 // MARK: - Tab 2: Vehicle Tools & Extended Controls
 
 struct VehicleTabView: View {
+    var onClose: (() -> Void)? = nil
     @EnvironmentObject var model: AppModel
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var photoStore = VehiclePhotoStore.shared
@@ -1462,8 +1670,8 @@ struct VehicleTabView: View {
                                     StudioNavRow(
                                         icon: "photo.badge.plus",
                                         iconBg: theme.accent,
-                                        title: "自定义车图与胎压位置",
-                                        subtitle: "从相册换车图并拖动对齐四轮胎压",
+                                        title: "自定义爱车照片",
+                                        subtitle: "从相册换车图（未选 3D 模型时显示）",
                                         theme: theme
                                     )
                                 }
@@ -1521,6 +1729,17 @@ struct VehicleTabView: View {
             }
             .navigationTitle("车辆")
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if let onClose {
+                        Button { onClose() } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 13, weight: .semibold))
+                        }
+                        .accessibilityLabel("关闭")
+                    }
+                }
+            }
             .sheet(isPresented: $showLocation) {
                 LocationSheet()
                     .environmentObject(model)
@@ -1550,6 +1769,7 @@ struct VehicleTabView: View {
 // MARK: - Tab 3: Profile & Appearance Settings
 
 struct ProfileTabView: View {
+    var onClose: (() -> Void)? = nil
     @EnvironmentObject var model: AppModel
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("chery.colorScheme") private var colorSchemeMode = "system"
@@ -1986,6 +2206,17 @@ struct ProfileTabView: View {
             }
             .navigationTitle("我的")
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if let onClose {
+                        Button { onClose() } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 13, weight: .semibold))
+                        }
+                        .accessibilityLabel("关闭")
+                    }
+                }
+            }
             .alert("修改昵称", isPresented: $editingNickname) {
                 TextField("输入车主昵称", text: $nicknameDraft)
                 Button("保存") {
