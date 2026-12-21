@@ -10,16 +10,16 @@ struct StudioTheme {
     var isDark: Bool { scheme == .dark }
 
     var background: Color {
-        isDark ? Color(red: 0.031, green: 0.035, blue: 0.055) : Color(red: 0.945, green: 0.953, blue: 0.972)
+        isDark ? Color(red: 0.016, green: 0.024, blue: 0.047) : Color(red: 0.925, green: 0.945, blue: 0.968)
     }
 
     /// 极光背景主色与辅色
     var aurora: Color {
-        isDark ? Color(red: 0.36, green: 0.44, blue: 1.0) : Color(red: 0.38, green: 0.50, blue: 1.0)
+        isDark ? Color(red: 0.0, green: 0.74, blue: 0.96) : Color(red: 0.16, green: 0.66, blue: 0.92)
     }
 
     var auroraSecondary: Color {
-        isDark ? Color(red: 0.33, green: 0.86, blue: 0.80) : Color(red: 0.45, green: 0.84, blue: 0.82)
+        isDark ? Color(red: 0.10, green: 0.40, blue: 1.0) : Color(red: 0.30, green: 0.52, blue: 0.96)
     }
 
     /// 不透明卡片底色（用于暂未玻璃化的页面）
@@ -73,14 +73,14 @@ struct StudioTheme {
     }
 
     var accent: Color {
-        isDark ? Color(red: 0.36, green: 0.62, blue: 1.0) : Color(red: 0.02, green: 0.42, blue: 0.96)
+        isDark ? Color(red: 0.10, green: 0.88, blue: 1.0) : Color(red: 0.0, green: 0.56, blue: 0.90)
     }
 
     var accentGradient: LinearGradient {
         LinearGradient(
             colors: [
-                isDark ? Color(red: 0.30, green: 0.56, blue: 1.0) : Color(red: 0.0, green: 0.44, blue: 0.98),
-                isDark ? Color(red: 0.52, green: 0.44, blue: 1.0) : Color(red: 0.32, green: 0.36, blue: 0.98),
+                isDark ? Color(red: 0.06, green: 0.92, blue: 1.0) : Color(red: 0.0, green: 0.62, blue: 0.98),
+                isDark ? Color(red: 0.10, green: 0.52, blue: 1.0) : Color(red: 0.12, green: 0.40, blue: 0.96),
             ],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
@@ -88,7 +88,7 @@ struct StudioTheme {
     }
 
     var statusReady: Color {
-        isDark ? Color(red: 0.19, green: 0.85, blue: 0.55) : Color(red: 0.0, green: 0.68, blue: 0.42)
+        isDark ? Color(red: 0.18, green: 0.93, blue: 0.70) : Color(red: 0.0, green: 0.68, blue: 0.42)
     }
 
     var statusWarn: Color {
@@ -173,8 +173,74 @@ private struct PreparedHomeQuickAction {
 // MARK: - 3-Tab Shell (爱车 / 车辆 / 我的)
 
 struct MainTabView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var selection: AppTab = .garage
+    @State private var tabToast: AppTab?
+    @State private var toastSerial = 0
+
     var body: some View {
-        GarageView()
+        let theme = StudioTheme(scheme: colorScheme)
+        ZStack(alignment: .bottom) {
+            TabView(selection: $selection) {
+                GarageView()
+                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 64) }
+                    .tag(AppTab.garage)
+                    .toolbar(.hidden, for: .tabBar)
+
+                VehicleTabView()
+                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 64) }
+                    .tag(AppTab.vehicle)
+                    .toolbar(.hidden, for: .tabBar)
+
+                ProfileTabView()
+                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 64) }
+                    .tag(AppTab.profile)
+                    .toolbar(.hidden, for: .tabBar)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .tint(theme.accent)
+
+            StudioFloatingTabBar(selection: $selection, theme: theme)
+        }
+        .overlay(alignment: .top) {
+            if let tab = tabToast {
+                tabToastView(tab, theme: theme)
+                    .padding(.top, 8)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
+                    .allowsHitTesting(false)
+            }
+        }
+        .onChange(of: selection) { _, next in
+            showTabToast(next)
+        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+
+    /// 切换标签（点击或左右滑动）后短暂显示当前标签名字，随后自动淡出。
+    private func showTabToast(_ tab: AppTab) {
+        toastSerial += 1
+        let serial = toastSerial
+        withAnimation(.snappy(duration: 0.24)) { tabToast = tab }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_300_000_000)
+            guard serial == toastSerial else { return }
+            withAnimation(.easeOut(duration: 0.32)) { tabToast = nil }
+        }
+    }
+
+    private func tabToastView(_ tab: AppTab, theme: StudioTheme) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: tab.icon)
+                .font(.system(size: 14, weight: .semibold))
+            Text(tab.title)
+                .font(.system(size: 16, weight: .bold))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 20)
+        .frame(height: 42)
+        .background(Capsule(style: .continuous).fill(theme.accentGradient))
+        .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
+        .shadow(color: theme.accent.opacity(0.45), radius: 18, x: 0, y: 8)
     }
 }
 
@@ -248,7 +314,7 @@ struct LoginView: View {
                     .foregroundStyle(.white)
             }
             VStack(spacing: 5) {
-                Text("智联车控")
+                Text("奇控")
                     .font(.system(size: 32, weight: .heavy, design: .rounded))
                     .foregroundStyle(theme.primaryText)
                 Text("连接你的爱车 · 随时掌握车况与远程控制")
@@ -453,8 +519,6 @@ struct GarageView: View {
     @State private var closureOperation: String?
     @State private var showLocation = false
     @State private var showTripHistory = false
-    @State private var showVehicleCenter = false
-    @State private var showProfile = false
     #if BLUETOOTH_KEYS_ENABLED
     @State private var showBluetoothKey = false
     #endif
@@ -486,6 +550,11 @@ struct GarageView: View {
         }
         .animation(.snappy(duration: 0.25), value: model.banner)
         .onAppear { model.requestAutomaticRefresh() }
+        .task(id: model.selected?.vin ?? "") {
+            guard let car = model.selected, !car.vin.isEmpty else { return }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await ParkingBackdropStore.shared.refreshIfNeeded(vin: car.vin, model: model)
+        }
         .confirmationDialog(closureOperation == "tailgate" ? "尾门控制" : "天窗控制", isPresented: Binding(get: { closureOperation != nil }, set: { if !$0 { closureOperation = nil } }), titleVisibility: .visible) {
             if closureOperation == "tailgate", let car = model.selected {
                 if model.permissions(for: car).allows("basic:tailgateOpen", vehicle: car) {
@@ -599,14 +668,6 @@ struct GarageView: View {
             .environmentObject(model)
         }
         #endif
-        .sheet(isPresented: $showVehicleCenter) {
-            VehicleTabView(onClose: { showVehicleCenter = false })
-                .environmentObject(model)
-        }
-        .sheet(isPresented: $showProfile) {
-            ProfileTabView(onClose: { showProfile = false })
-                .environmentObject(model)
-        }
     }
 
     // MARK: - 单一座舱页（自动适配横竖屏）
@@ -618,7 +679,7 @@ struct GarageView: View {
                 hudTopBar(car: car, palette: palette)
                 hudTelemetry(car: car, theme: theme, palette: palette)
                 hudNotices(car: car, theme: theme, palette: palette)
-                hudStage(car: car, theme: theme, palette: palette, maxHeight: stageHeight)
+                hudStage(car: car, theme: theme, palette: palette, maxHeight: stageHeight, widthFill: 0.98, heightFill: 0.94)
                 HudTyrePanel(tyres: model.snapshot.tyres, palette: palette)
                 hudControlDeck(car: car, theme: theme, palette: palette, compact: false)
                 hudMacrosRow(palette: palette)
@@ -731,8 +792,6 @@ struct GarageView: View {
             Spacer(minLength: 4)
 
             hudIconButton("clock.arrow.circlepath", palette: palette, label: "历史行程") { showTripHistory = true }
-            hudIconButton("square.grid.2x2", palette: palette, label: "车辆中心") { showVehicleCenter = true }
-            hudIconButton("person", palette: palette, label: "我的") { showProfile = true }
             hudIconButton("arrow.clockwise", palette: palette, label: "刷新车况") { Task { await model.refresh() } }
                 .disabled(model.isBusy)
         }
@@ -818,8 +877,16 @@ struct GarageView: View {
 
     // MARK: - 3D 车模舞台（横屏占满左栏，不被控制区遮挡）
 
-    private func hudStage(car: Vehicle, theme: StudioTheme, palette: HudPalette, maxHeight: CGFloat?) -> some View {
+    private func hudStage(
+        car: Vehicle,
+        theme: StudioTheme,
+        palette: HudPalette,
+        maxHeight: CGFloat?,
+        widthFill: CGFloat = 0.78,
+        heightFill: CGFloat = 0.72
+    ) -> some View {
         ZStack {
+            ParkingBackdropView(vin: car.vin, palette: palette)
             HudPedestal(palette: palette)
             Studio3DCarView(
                 car: car,
@@ -833,7 +900,9 @@ struct GarageView: View {
                 isLocked: model.snapshot.isLocked,
                 updatedAt: model.snapshot.updatedAt,
                 maxHeight: maxHeight ?? .infinity,
-                showsBadges: false
+                showsBadges: false,
+                widthFill: widthFill,
+                heightFill: heightFill
             )
             .padding(.horizontal, 8)
             HudStageOverlay(palette: palette)
@@ -1249,7 +1318,7 @@ struct GarageView: View {
                     Image(systemName: "car.fill")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(theme.accent)
-                    Text(model.selected?.name ?? "智联车控")
+                    Text(model.selected?.name ?? "奇控")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(theme.primaryText)
                         .lineLimit(1)
@@ -1780,6 +1849,7 @@ struct ProfileTabView: View {
     @AppStorage("chery.holdUnlockControl") private var holdUnlockControl = true
     @AppStorage("chery.tyreUnit") private var tyreUnitRaw = TyrePressureUnit.bar.rawValue
     @AppStorage("chery.showTyreTemperature") private var showTyreTemperature = true
+    @AppStorage("chery.show3DModel") private var show3DModel = true
     @AppStorage("chery.ownerNickname") private var ownerNickname = ""
     @State private var editingNickname = false
     @State private var nicknameDraft = ""
@@ -1823,7 +1893,7 @@ struct ProfileTabView: View {
                                     .foregroundStyle(.white)
                             }
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(ownerNickname.isEmpty ? (model.selected?.name ?? "智联车控") : ownerNickname)
+                                Text(ownerNickname.isEmpty ? (model.selected?.name ?? "奇控") : ownerNickname)
                                     .font(.system(size: 21, weight: .bold))
                                     .foregroundStyle(theme.primaryText)
                                     .lineLimit(1)
@@ -2083,6 +2153,18 @@ struct ProfileTabView: View {
                                 .font(.subheadline.weight(.medium))
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 11)
+                            Divider().overlay(theme.divider).padding(.leading, 16)
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Toggle("显示 3D 车模", isOn: $show3DModel)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(theme.primaryText)
+                                Text("关闭后主页以 2D 车图显示，可随时重新开启。")
+                                    .font(.caption2)
+                                    .foregroundStyle(theme.secondaryText)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 11)
                             Divider().overlay(theme.divider).padding(.leading, 16)
 
                             VStack(alignment: .leading, spacing: 6) {

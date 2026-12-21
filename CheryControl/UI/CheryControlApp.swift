@@ -7,7 +7,7 @@ import UIKit
     @StateObject private var model = AppModel.shared
     @StateObject private var updates = AppUpdateService()
     @StateObject private var theme = AppThemeStore()
-    @AppStorage("chery.colorScheme") private var colorSchemeMode = "system"
+    @AppStorage("chery.colorScheme") private var colorSchemeMode = "dark"
 
     init() {
         Self.configureAppearance()
@@ -51,19 +51,13 @@ import UIKit
         UITabBar.appearance().scrollEdgeAppearance = tab
     }
 
-    private var preferredScheme: ColorScheme? {
-        switch colorSchemeMode {
-        case "light": return .light
-        case "dark": return .dark
-        default: return nil
-        }
-    }
+    /// 固定为霓虹青暗色科技风。
+    private var preferredScheme: ColorScheme? { .dark }
 
     private func applyWindowAppearance(_ mode: String) {
-        let style: UIUserInterfaceStyle = mode == "light" ? .light : mode == "dark" ? .dark : .unspecified
         for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
             for window in scene.windows {
-                window.overrideUserInterfaceStyle = style
+                window.overrideUserInterfaceStyle = .dark
             }
         }
     }

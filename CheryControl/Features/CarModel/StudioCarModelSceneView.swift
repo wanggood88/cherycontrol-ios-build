@@ -6,6 +6,8 @@ import SceneKit
 struct StudioCarModelSceneView: UIViewRepresentable {
     let scene: SCNScene
     let autoRotate: Bool
+    var widthFill: CGFloat = 0.78
+    var heightFill: CGFloat = 0.72
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -37,6 +39,8 @@ struct StudioCarModelSceneView: UIViewRepresentable {
             }
             context.coordinator.lastFitKey = ""
         }
+        context.coordinator.widthFill = widthFill
+        context.coordinator.heightFill = heightFill
         context.coordinator.fitCameraIfNeeded(in: view)
         context.coordinator.setAutoRotate(autoRotate, in: scene)
     }
@@ -44,8 +48,10 @@ struct StudioCarModelSceneView: UIViewRepresentable {
     final class Coordinator {
         private var autoRotate: Bool?
         var lastFitKey = ""
+        var widthFill: CGFloat = 0.78
+        var heightFill: CGFloat = 0.72
 
-        /// 按视口宽高比与模型包围盒自动计算相机距离，让模型在主页舞台里占约 78% 宽 / 72% 高（略小、留出呼吸感）。
+        /// 按视口宽高比与模型包围盒自动计算相机距离，让模型在舞台里占指定比例（横屏 78%/72%，竖屏放大到 90%/86%）。
         func fitCameraIfNeeded(in view: SCNView) {
             let size = view.bounds.size
             guard size.width > 1, size.height > 1,
@@ -61,7 +67,9 @@ struct StudioCarModelSceneView: UIViewRepresentable {
                   )
             else { return }
 
-            let key = "\(ObjectIdentifier(scene).hashValue)-\(Int(size.width))x\(Int(size.height))"
+            let wf = Float(max(0.3, min(1.0, widthFill)))
+            let hf = Float(max(0.3, min(1.0, heightFill)))
+            let key = "\(ObjectIdentifier(scene).hashValue)-\(Int(size.width))x\(Int(size.height))-\(Int(wf * 100))-\(Int(hf * 100))"
             guard key != lastFitKey else { return }
             lastFitKey = key
 
@@ -78,8 +86,8 @@ struct StudioCarModelSceneView: UIViewRepresentable {
             let fov = Float(camera.fieldOfView) * .pi / 180
             let tanHalf = max(tan(fov * 0.5), 0.01)
             let aspect = Float(size.width / size.height)
-            let distanceForWidth = spinDiameter / (2 * tanHalf * max(aspect, 0.1) * 0.78)
-            let distanceForHeight = height / (2 * tanHalf * 0.72)
+            let distanceForWidth = spinDiameter / (2 * tanHalf * max(aspect, 0.1) * wf)
+            let distanceForHeight = height / (2 * tanHalf * hf)
             let distance = max(distanceForWidth, distanceForHeight, 0.6)
             // 略微俯视，保持与静态车图一致的舞台视角。
             cameraNode.position = SCNVector3(0, distance * 0.16, distance)

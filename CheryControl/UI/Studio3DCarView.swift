@@ -15,6 +15,8 @@ struct Studio3DCarView: View {
     var onCustomizeBadges: (() -> Void)? = nil
     var maxHeight: CGFloat = 235
     var showsBadges: Bool = true
+    var widthFill: CGFloat = 0.78
+    var heightFill: CGFloat = 0.72
 
     @ObservedObject private var photoStore = VehiclePhotoStore.shared
     @ObservedObject private var topLayoutStore = HomeTopLayoutStore.shared
@@ -22,6 +24,7 @@ struct Studio3DCarView: View {
     @ObservedObject private var paintStore = CarPaintPreferenceStore.shared
     @AppStorage("chery.tyreUnit") private var tyreUnitRaw = TyrePressureUnit.bar.rawValue
     @AppStorage("chery.showTyreTemperature") private var showTyreTemperature = true
+    @AppStorage("chery.show3DModel") private var show3DModel = true
     @State private var dragOffset: CGSize = .zero
     @State private var stageScene: SCNScene?
     @State private var stagePaintApplier: CarPaintApplier?
@@ -36,10 +39,15 @@ struct Studio3DCarView: View {
                 let h = geo.size.height
 
                 ZStack {
-                    if let stageScene {
+                    if show3DModel, let stageScene {
                         // 已在模型库选择并下载了 3D 模型：主页直接展示该模型（可拖动环绕）。
-                        StudioCarModelSceneView(scene: stageScene, autoRotate: true)
-                            .frame(maxWidth: w * 0.92, maxHeight: h * 0.92)
+                        StudioCarModelSceneView(
+                            scene: stageScene,
+                            autoRotate: true,
+                            widthFill: widthFill,
+                            heightFill: heightFill
+                        )
+                        .frame(maxWidth: w * 0.98, maxHeight: h * 0.96)
                     } else {
                     Group {
                         if let custom = photoStore.adaptiveCustomImage(for: vin) {
@@ -176,13 +184,13 @@ struct Studio3DCarView: View {
     }
 
     private var stageReloadToken: String {
-        "\(vin)|\(selectedStageKey)"
+        "\(vin)|\(selectedStageKey)|\(show3DModel ? 1 : 0)"
     }
 
     @MainActor
     private func loadStageModel() async {
         let key = selectedStageKey
-        if key.isEmpty {
+        if key.isEmpty || !show3DModel {
             resetStage()
             return
         }
