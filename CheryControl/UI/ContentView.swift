@@ -9,18 +9,16 @@ struct StudioTheme {
 
     var isDark: Bool { scheme == .dark }
 
-    var background: Color {
-        isDark ? Color(red: 0.016, green: 0.024, blue: 0.047) : Color(red: 0.925, green: 0.945, blue: 0.968)
+    private var skin: SkinColors {
+        SkinStore.shared.current.colors(isDark: isDark)
     }
+
+    var background: Color { skin.background }
 
     /// 极光背景主色与辅色
-    var aurora: Color {
-        isDark ? Color(red: 0.0, green: 0.74, blue: 0.96) : Color(red: 0.16, green: 0.66, blue: 0.92)
-    }
+    var aurora: Color { skin.aurora }
 
-    var auroraSecondary: Color {
-        isDark ? Color(red: 0.10, green: 0.40, blue: 1.0) : Color(red: 0.30, green: 0.52, blue: 0.96)
-    }
+    var auroraSecondary: Color { skin.auroraSecondary }
 
     /// 不透明卡片底色（用于暂未玻璃化的页面）
     var dockSurface: Color {
@@ -72,28 +70,19 @@ struct StudioTheme {
         isDark ? Color.black.opacity(0.42) : Color.black.opacity(0.10)
     }
 
-    var accent: Color {
-        isDark ? Color(red: 0.10, green: 0.88, blue: 1.0) : Color(red: 0.0, green: 0.56, blue: 0.90)
-    }
+    var accent: Color { skin.accent }
 
     var accentGradient: LinearGradient {
         LinearGradient(
-            colors: [
-                isDark ? Color(red: 0.06, green: 0.92, blue: 1.0) : Color(red: 0.0, green: 0.62, blue: 0.98),
-                isDark ? Color(red: 0.10, green: 0.52, blue: 1.0) : Color(red: 0.12, green: 0.40, blue: 0.96),
-            ],
+            colors: [skin.accentGradientStart, skin.accentGradientEnd],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
     }
 
-    var statusReady: Color {
-        isDark ? Color(red: 0.18, green: 0.93, blue: 0.70) : Color(red: 0.0, green: 0.68, blue: 0.42)
-    }
+    var statusReady: Color { skin.statusReady }
 
-    var statusWarn: Color {
-        Color(red: 1.0, green: 0.58, blue: 0.0)
-    }
+    var statusWarn: Color { skin.statusWarn }
 
     var carImageName: String {
         isDark ? "StudioSUV" : "StudioSUVLight"
@@ -174,6 +163,7 @@ private struct PreparedHomeQuickAction {
 
 struct MainTabView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @ObservedObject private var skinStore = SkinStore.shared
     @State private var selection: AppTab = .garage
     @State private var tabToast: AppTab?
     @State private var toastSerial = 0
@@ -199,6 +189,7 @@ struct MainTabView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .tint(theme.accent)
+            .id(skinStore.current.rawValue)
 
             StudioFloatingTabBar(selection: $selection, theme: theme)
         }
@@ -673,13 +664,14 @@ struct GarageView: View {
     // MARK: - 单一座舱页（自动适配横竖屏）
 
     private func portraitCockpit(car: Vehicle, theme: StudioTheme, palette: HudPalette, size: CGSize) -> some View {
-        let stageHeight = min(max(size.height * 0.33, 208), 292)
+        let stageHeight = min(max(size.height * 0.42, 264), 356)
         return ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: 12) {
                 hudTopBar(car: car, palette: palette)
                 hudTelemetry(car: car, theme: theme, palette: palette)
                 hudNotices(car: car, theme: theme, palette: palette)
-                hudStage(car: car, theme: theme, palette: palette, maxHeight: stageHeight, widthFill: 0.98, heightFill: 0.94)
+                hudStage(car: car, theme: theme, palette: palette, maxHeight: stageHeight, widthFill: 1.0, heightFill: 0.98)
+                    .frame(height: stageHeight)
                 HudTyrePanel(tyres: model.snapshot.tyres, palette: palette)
                 hudControlDeck(car: car, theme: theme, palette: palette, compact: false)
                 hudMacrosRow(palette: palette)
@@ -1842,6 +1834,7 @@ struct ProfileTabView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("chery.colorScheme") private var colorSchemeMode = "system"
+    @ObservedObject private var skinStore = SkinStore.shared
     @AppStorage("chery.vehicleControlAuthentication") private var controlAuthentication = true
     @State private var authenticationError: String?
     @State private var changingAuthentication = false
@@ -1854,6 +1847,67 @@ struct ProfileTabView: View {
     @State private var editingNickname = false
     @State private var nicknameDraft = ""
     @State private var showCarModelGallery = false
+
+    private func skinCard(_ skin: AppSkin, theme: StudioTheme) -> some View {
+        let selected = skinStore.current == skin
+        return Button {
+            guard skinStore.current != skin else { return }
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            withAnimation(.snappy(duration: 0.28)) { skinStore.current = skin }
+        } label: {
+            skinCardLabel(skin, selected: selected, theme: theme)
+        }
+        .buttonStyle(StudioPressStyle())
+        .accessibilityLabel("皮肤 " + skin.title)
+        .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : AccessibilityTraits())
+    }
+
+    private func skinCardLabel(_ skin: AppSkin, selected: Bool, theme: StudioTheme) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            skinPreviewStrip(skin)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(skin.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(theme.primaryText)
+                    Text(skin.subtitle)
+                        .font(.system(size: 10))
+                        .foregroundStyle(theme.secondaryText)
+                }
+                Spacer(minLength: 2)
+                if selected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(theme.accent)
+                }
+            }
+        }
+        .padding(9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(skinCardBackground(selected: selected, theme: theme))
+        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func skinPreviewStrip(_ skin: AppSkin) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(skin.previewColors.enumerated()), id: \.offset) { pair in
+                Rectangle().fill(pair.element)
+            }
+        }
+        .frame(height: 22)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.6)
+        )
+    }
+
+    private func skinCardBackground(selected: Bool, theme: StudioTheme) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return shape
+            .fill(selected ? theme.accent.opacity(0.14) : theme.tileSurface)
+            .overlay(shape.strokeBorder(selected ? theme.accent : Color.clear, lineWidth: 1.4))
+    }
 
     private var checkinSubtitle: String {
         var parts: [String] = []
@@ -2044,6 +2098,18 @@ struct ProfileTabView: View {
                                 Text("深色").tag("dark")
                             }
                             .pickerStyle(.segmented)
+
+                            Divider().overlay(theme.divider)
+
+                            Text("配色皮肤")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(theme.secondaryText)
+
+                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                                ForEach(AppSkin.allCases) { skin in
+                                    skinCard(skin, theme: theme)
+                                }
+                            }
                         }
                         .padding(16)
                         .glassCard(theme, radius: 24)

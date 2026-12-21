@@ -21,24 +21,32 @@ struct HudPalette {
     let warn: Color
 
     init(theme: StudioTheme) {
-        // 全应用固定为霓虹青暗科技风，座舱始终使用深色霓虹青调色板。
-        isDark = true
-        _ = theme
-        bgTop = Color(red: 0.012, green: 0.024, blue: 0.050)
-        bgBottom = Color(red: 0.004, green: 0.008, blue: 0.018)
-        glowPrimary = Color(red: 0.04, green: 0.78, blue: 1.0)
-        glowSecondary = Color(red: 0.08, green: 0.42, blue: 0.98)
-        grid = Color(red: 0.16, green: 0.78, blue: 1.0)
-        panel = Color.white.opacity(0.045)
-        panelStrong = Color.white.opacity(0.075)
-        stroke = Color(red: 0.45, green: 0.90, blue: 1.0).opacity(0.16)
-        text = Color.white
-        subtext = Color.white.opacity(0.64)
-        faint = Color.white.opacity(0.38)
-        accent = Color(red: 0.10, green: 0.90, blue: 1.0)
-        accent2 = Color(red: 0.10, green: 0.52, blue: 1.0)
-        good = Color(red: 0.20, green: 0.94, blue: 0.68)
-        warn = Color(red: 1.0, green: 0.64, blue: 0.18)
+        let skin = SkinStore.shared.current.colors(isDark: theme.isDark)
+        isDark = theme.isDark
+        bgTop = skin.hudBgTop
+        bgBottom = skin.hudBgBottom
+        glowPrimary = skin.hudGlowPrimary
+        glowSecondary = skin.hudGlowSecondary
+        grid = skin.hudGrid
+        if theme.isDark {
+            panel = Color.white.opacity(0.045)
+            panelStrong = Color.white.opacity(0.075)
+            stroke = Color.white.opacity(0.14)
+            text = Color.white
+            subtext = Color.white.opacity(0.62)
+            faint = Color.white.opacity(0.36)
+        } else {
+            panel = Color.white.opacity(0.60)
+            panelStrong = Color.white.opacity(0.82)
+            stroke = Color(red: 0.08, green: 0.20, blue: 0.38).opacity(0.18)
+            text = Color(red: 0.045, green: 0.075, blue: 0.14)
+            subtext = Color(red: 0.16, green: 0.24, blue: 0.38).opacity(0.80)
+            faint = Color(red: 0.16, green: 0.24, blue: 0.38).opacity(0.48)
+        }
+        accent = skin.hudAccent
+        accent2 = skin.hudAccent2
+        good = skin.hudGood
+        warn = skin.hudWarn
     }
 
     var accentGradient: LinearGradient {

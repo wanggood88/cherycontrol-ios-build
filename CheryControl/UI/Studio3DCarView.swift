@@ -47,7 +47,7 @@ struct Studio3DCarView: View {
                             widthFill: widthFill,
                             heightFill: heightFill
                         )
-                        .frame(maxWidth: w * 0.98, maxHeight: h * 0.96)
+                        .frame(width: max(w * 0.98, 1), height: max(h * 0.96, 1))
                     } else {
                     Group {
                         if let custom = photoStore.adaptiveCustomImage(for: vin) {
