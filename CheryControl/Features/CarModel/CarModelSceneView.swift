@@ -9,8 +9,8 @@ enum CarModelSceneConfigurator {
 
     static func background(isDark: Bool) -> UIColor {
         isDark
-            ? UIColor(red: 0.094, green: 0.106, blue: 0.125, alpha: 1)
-            : UIColor(red: 0.945, green: 0.957, blue: 0.976, alpha: 1)
+            ? UIColor(red: 0.055, green: 0.063, blue: 0.094, alpha: 1)
+            : UIColor(red: 0.925, green: 0.941, blue: 0.972, alpha: 1)
     }
 
     @MainActor

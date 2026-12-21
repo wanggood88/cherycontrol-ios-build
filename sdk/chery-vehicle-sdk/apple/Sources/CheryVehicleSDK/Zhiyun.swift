@@ -172,6 +172,25 @@ public actor ZhiyunClient {
     try begin(); defer { active = false }; guard !vin.isEmpty else { throw CheryError.invalidInput }
     return try await call("911", ["vin": .string(vin)])["data"]
   }
+  /// 行程记录（service 973）：原样返回 data，不开启记录功能、不换算坐标或单位。
+  public func tripRecords(vin: String, searchDateID: String = "") async throws -> JSON {
+    try begin(); defer { active = false }
+    guard vin.range(of: "^[A-HJ-NPR-Z0-9]{17}$", options: .regularExpression) != nil,
+          searchDateID.utf8.count <= 128,
+          searchDateID.unicodeScalars.allSatisfy({ (33...126).contains($0.value) }) else { throw CheryError.invalidInput }
+    let cars = try await call("900", [:])["data"]["vehicleList"].array ?? []
+    guard cars.filter({ $0["vin"].text == vin }).count == 1 else { throw CheryError.invalidInput }
+    let data = try await call("973", ["vin": .string(vin), "searchDateId": .string(searchDateID)])["data"]
+    guard let days = data["dateList"].array else { throw CheryError.protocolError }
+    for day in days {
+      guard day.object != nil else { throw CheryError.protocolError }
+      let list = day["list"]
+      if list != .null {
+        guard let trips = list.array, trips.allSatisfy({ $0.object != nil }) else { throw CheryError.protocolError }
+      }
+    }
+    return data
+  }
   /// Only returns an accepted ticket. Successful submission does not mean successful execution.
   public func submit(_ command: ZhiyunCommand, vin: String, credential: ZhiyunCredential, sunroofType: Int? = nil) async throws -> ZhiyunTicket {
     try begin(); defer { active = false }

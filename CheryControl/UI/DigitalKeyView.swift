@@ -31,7 +31,7 @@ struct DigitalKeyView: View {
         let theme = StudioTheme(scheme: colorScheme)
         let claimDisabled = service.busy || vin.isEmpty || !vinAuthorized || model.isDemo || !licenseReady
         ZStack(alignment: .top) {
-            theme.background.ignoresSafeArea()
+            StudioBackdrop(theme: theme)
             RadialGradient(
                 colors: [(service.hasMaterial ? theme.statusReady : theme.accent).opacity(theme.isDark ? 0.14 : 0.09), .clear],
                 center: .top,
@@ -76,9 +76,7 @@ struct DigitalKeyView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(18)
-                    .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 22))
-                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(theme.borderGradient, lineWidth: 1))
-                    .shadow(color: theme.cardShadow, radius: 12, y: 5)
+                    .glassCard(theme, radius: 26)
 
                     // Primary Claim / Return CTA
                     if !service.hasMaterial {
@@ -158,8 +156,7 @@ struct DigitalKeyView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
+                    .glassCard(theme, radius: 24)
 
                     if service.hasMaterial {
                         DisclosureGroup("钥匙失效或授权变更？重新领取") {
@@ -176,8 +173,7 @@ struct DigitalKeyView: View {
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(theme.primaryText)
                         .padding(16)
-                        .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
+                        .glassCard(theme, radius: 24)
                     }
 
                     #if DEBUG
@@ -206,8 +202,7 @@ struct DigitalKeyView: View {
                     }
                     .font(.subheadline.weight(.medium))
                     .padding(16)
-                    .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
+                    .glassCard(theme, radius: 24)
                     #endif
 
                     Text("首次使用时联网领取本机钥匙，之后返回数字钥匙页面连接车辆。钥匙能否使用取决于当前车辆授权。")

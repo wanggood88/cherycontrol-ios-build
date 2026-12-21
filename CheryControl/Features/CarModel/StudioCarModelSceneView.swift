@@ -45,7 +45,7 @@ struct StudioCarModelSceneView: UIViewRepresentable {
         private var autoRotate: Bool?
         var lastFitKey = ""
 
-        /// 按视口宽高比与模型包围盒自动计算相机距离，让模型在主页舞台里占满约 88% 的可视区域。
+        /// 按视口宽高比与模型包围盒自动计算相机距离，让模型在主页舞台里占约 78% 宽 / 72% 高（略小、留出呼吸感）。
         func fitCameraIfNeeded(in view: SCNView) {
             let size = view.bounds.size
             guard size.width > 1, size.height > 1,
@@ -78,8 +78,8 @@ struct StudioCarModelSceneView: UIViewRepresentable {
             let fov = Float(camera.fieldOfView) * .pi / 180
             let tanHalf = max(tan(fov * 0.5), 0.01)
             let aspect = Float(size.width / size.height)
-            let distanceForWidth = spinDiameter / (2 * tanHalf * max(aspect, 0.1) * 0.90)
-            let distanceForHeight = height / (2 * tanHalf * 0.86)
+            let distanceForWidth = spinDiameter / (2 * tanHalf * max(aspect, 0.1) * 0.78)
+            let distanceForHeight = height / (2 * tanHalf * 0.72)
             let distance = max(distanceForWidth, distanceForHeight, 0.6)
             // 略微俯视，保持与静态车图一致的舞台视角。
             cameraNode.position = SCNVector3(0, distance * 0.16, distance)

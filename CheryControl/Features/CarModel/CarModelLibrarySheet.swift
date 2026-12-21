@@ -35,7 +35,7 @@ struct CarModelLibrarySheet: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(theme.background.ignoresSafeArea())
+            .background(StudioBackdrop(theme: theme))
             .navigationTitle("3D 模型库")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

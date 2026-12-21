@@ -2,7 +2,7 @@ import CheryVehicleSDK
 import MapKit
 import SwiftUI
 
-// MARK: - Adaptive Studio Theme (Light Porcelain & Dark Obsidian)
+// MARK: - Adaptive Studio Theme (iOS 26 Liquid Glass inspired)
 
 struct StudioTheme {
     let scheme: ColorScheme
@@ -10,61 +10,89 @@ struct StudioTheme {
     var isDark: Bool { scheme == .dark }
 
     var background: Color {
-        isDark ? Color(red: 0.133, green: 0.141, blue: 0.157) : Color(red: 0.933, green: 0.945, blue: 0.961) // #222428 vs #EEF1F5
+        isDark ? Color(red: 0.031, green: 0.035, blue: 0.055) : Color(red: 0.945, green: 0.953, blue: 0.972)
     }
 
+    /// 极光背景主色与辅色
+    var aurora: Color {
+        isDark ? Color(red: 0.36, green: 0.44, blue: 1.0) : Color(red: 0.38, green: 0.50, blue: 1.0)
+    }
+
+    var auroraSecondary: Color {
+        isDark ? Color(red: 0.33, green: 0.86, blue: 0.80) : Color(red: 0.45, green: 0.84, blue: 0.82)
+    }
+
+    /// 不透明卡片底色（用于暂未玻璃化的页面）
     var dockSurface: Color {
-        isDark ? Color(red: 0.173, green: 0.184, blue: 0.204) : Color.white
+        isDark ? Color(red: 0.086, green: 0.094, blue: 0.125) : Color.white
     }
 
     var tileSurface: Color {
-        isDark ? Color(red: 0.204, green: 0.216, blue: 0.239) : Color(red: 0.957, green: 0.965, blue: 0.976)
+        isDark ? Color.white.opacity(0.065) : Color(red: 0.929, green: 0.941, blue: 0.965)
     }
 
     var pillSurface: Color {
-        isDark ? Color.white.opacity(0.07) : Color.white
+        isDark ? Color.white.opacity(0.085) : Color.white.opacity(0.92)
     }
 
     var primaryText: Color {
-        isDark ? .white : Color(red: 0.10, green: 0.12, blue: 0.15)
+        isDark ? .white : Color(red: 0.055, green: 0.063, blue: 0.094)
     }
 
     var secondaryText: Color {
-        isDark ? Color.white.opacity(0.62) : Color.black.opacity(0.55)
+        isDark ? Color.white.opacity(0.62) : Color.black.opacity(0.52)
     }
 
     var tertiaryText: Color {
-        isDark ? Color.white.opacity(0.38) : Color.black.opacity(0.35)
+        isDark ? Color.white.opacity(0.36) : Color.black.opacity(0.32)
     }
 
     var divider: Color {
-        isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.07)
+        isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.06)
     }
 
-    var borderGradient: LinearGradient {
+    /// 玻璃描边：左上高光 → 右下淡出
+    var glassBorder: LinearGradient {
         LinearGradient(
             colors: isDark
-                ? [Color.white.opacity(0.16), Color.white.opacity(0.04)]
-                : [Color.black.opacity(0.08), Color.black.opacity(0.04)],
+                ? [Color.white.opacity(0.26), Color.white.opacity(0.06)]
+                : [Color.white.opacity(1.0), Color.white.opacity(0.38), Color.black.opacity(0.05)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
     }
 
+    var borderGradient: LinearGradient { glassBorder }
+
     var cardShadow: Color {
-        isDark ? Color.clear : Color.black.opacity(0.06)
+        isDark ? Color.clear : Color.black.opacity(0.07)
+    }
+
+    var glassShadow: Color {
+        isDark ? Color.black.opacity(0.42) : Color.black.opacity(0.10)
     }
 
     var accent: Color {
-        isDark ? Color(red: 0.48, green: 0.84, blue: 0.98) : Color(red: 0.18, green: 0.45, blue: 0.92)
+        isDark ? Color(red: 0.36, green: 0.62, blue: 1.0) : Color(red: 0.02, green: 0.42, blue: 0.96)
+    }
+
+    var accentGradient: LinearGradient {
+        LinearGradient(
+            colors: [
+                isDark ? Color(red: 0.30, green: 0.56, blue: 1.0) : Color(red: 0.0, green: 0.44, blue: 0.98),
+                isDark ? Color(red: 0.52, green: 0.44, blue: 1.0) : Color(red: 0.32, green: 0.36, blue: 0.98),
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
     }
 
     var statusReady: Color {
-        isDark ? Color(red: 0.24, green: 0.85, blue: 0.58) : Color(red: 0.12, green: 0.68, blue: 0.42)
+        isDark ? Color(red: 0.19, green: 0.85, blue: 0.55) : Color(red: 0.0, green: 0.68, blue: 0.42)
     }
 
     var statusWarn: Color {
-        Color(red: 0.94, green: 0.56, blue: 0.16)
+        Color(red: 1.0, green: 0.58, blue: 0.0)
     }
 
     var carImageName: String {
@@ -146,20 +174,32 @@ private struct PreparedHomeQuickAction {
 
 struct MainTabView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @State private var selection: AppTab = .garage
 
     var body: some View {
         let theme = StudioTheme(scheme: colorScheme)
-        TabView {
-            GarageView()
-                .tabItem { Label("爱车", systemImage: "car.fill") }
+        ZStack(alignment: .bottom) {
+            TabView(selection: $selection) {
+                GarageView()
+                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 64) }
+                    .tag(AppTab.garage)
+                    .toolbar(.hidden, for: .tabBar)
 
-            VehicleTabView()
-                .tabItem { Label("车辆", systemImage: "square.grid.2x2") }
+                VehicleTabView()
+                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 64) }
+                    .tag(AppTab.vehicle)
+                    .toolbar(.hidden, for: .tabBar)
 
-            ProfileTabView()
-                .tabItem { Label("我的", systemImage: "person.crop.circle") }
+                ProfileTabView()
+                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 64) }
+                    .tag(AppTab.profile)
+                    .toolbar(.hidden, for: .tabBar)
+            }
+            .tint(theme.accent)
+
+            StudioFloatingTabBar(selection: $selection, theme: theme)
         }
-        .tint(theme.accent)
+        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 }
 
@@ -182,159 +222,31 @@ struct LoginView: View {
     var body: some View {
         let theme = StudioTheme(scheme: colorScheme)
         ZStack {
-            theme.background.ignoresSafeArea()
-
+            StudioBackdrop(theme: theme)
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("CAR CONNECT")
-                            .font(.caption.weight(.semibold))
-                            .tracking(2.5)
-                            .foregroundStyle(theme.secondaryText)
-                            .padding(.top, 44)
-
-                        Text("连接你的爱车")
-                            .font(.system(size: 32, weight: .semibold))
-                            .foregroundStyle(theme.primaryText)
-                    }
-
-                    Picker("服务通道", selection: Binding(
-                        get: { model.provider },
-                        set: { next in Task { await model.switchProvider(next) } }
-                    )) {
-                        ForEach(VehicleProvider.allCases, id: \.self) { p in
-                            Text(p.title).tag(p)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .disabled(model.isBusy)
-
-                    Picker("登录方式", selection: $useSMS) {
-                        Text("密码登录").tag(false)
-                        Text("短信验证码").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-
-                    VStack(spacing: 0) {
-                        TextField("11 位手机号", text: $phone)
-                            .accessibilityIdentifier("loginPhone")
-                            .keyboardType(.phonePad)
-                            .textContentType(.username)
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 15)
-
-                        Divider().overlay(theme.divider)
-
-                        if useSMS {
-                            if model.provider == .qq {
-                                HStack {
-                                    TextField("图形验证码", text: $imageCode)
-                                        .padding(.horizontal, 18)
-                                        .padding(.vertical, 14)
-                                    Button("获取图片") {
-                                        Task { await model.requestQQImage(phone: phone) }
-                                    }
-                                    .font(.caption.weight(.medium))
-                                    .padding(.trailing, 14)
-                                    .disabled(phone.count != 11 || model.isBusy)
-                                }
-                                if let b64 = model.qqImageBase64,
-                                   let data = Data(base64Encoded: b64),
-                                   let uiImage = UIImage(data: data) {
-                                    Image(uiImage: uiImage)
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(height: 44)
-                                        .padding(.bottom, 8)
-                                }
-                                Divider().overlay(theme.divider)
-                            }
-
-                            HStack {
-                                TextField("短信验证码", text: $smsCode)
-                                    .keyboardType(.numberPad)
-                                    .padding(.horizontal, 18)
-                                    .padding(.vertical, 15)
-
-                                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                                    let remaining = model.smsCooldownSeconds
-                                    Button(remaining > 0 ? "\(remaining)s" : "发送验证码") {
-                                        Task { await model.requestSMSCode(phone: phone, imageCode: imageCode) }
-                                    }
-                                    .accessibilityIdentifier("loginSendSMS")
-                                    .font(.subheadline.weight(.medium))
-                                    .padding(.trailing, 16)
-                                    .disabled(phone.count != 11 || remaining > 0 || model.isBusy)
-                                }.fixedSize()
-                            }
-                        } else {
-                            SecureField("账号密码", text: $password)
-                                .textContentType(.password)
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 15)
-                        }
-                    }
-                    .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.borderGradient, lineWidth: 1))
-                    .shadow(color: theme.cardShadow, radius: 10, y: 4)
-
+                VStack(spacing: 20) {
+                    hero(theme: theme)
+                    channelPicker(theme: theme)
+                    modePicker(theme: theme)
+                    credentialsCard(theme: theme)
                     if let hint = model.smsHint {
                         Text(hint)
                             .font(.caption)
                             .foregroundStyle(theme.accent)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 4)
                     }
-
-                    VStack(spacing: 12) {
-                        Button {
-                            let pwd = password
-                            password = ""
-                            Task {
-                                if useSMS {
-                                    await model.loginSMS(phone: phone, code: smsCode)
-                                } else {
-                                    await model.login(phone: phone, password: pwd)
-                                }
-                            }
-                        } label: {
-                            HStack {
-                                Spacer()
-                                if model.isBusy {
-                                    ProgressView().tint(theme.isDark ? .black : .white)
-                                } else {
-                                    Text("登录")
-                                        .font(.body.weight(.semibold))
-                                }
-                                Spacer()
-                            }
-                            .frame(height: 50)
-                            .background(
-                                (theme.isDark ? Color.white : theme.accent).opacity(canSubmit ? 1 : 0.3),
-                                in: RoundedRectangle(cornerRadius: 14)
-                            )
-                            .foregroundStyle(theme.isDark ? .black : .white)
-                        }
-                        .disabled(!canSubmit)
-
-                        Button {
-                            model.enterDemo()
-                        } label: {
-                            Text("体验演示车辆")
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(theme.secondaryText)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 44)
-                        }
-                        .disabled(model.isBusy)
-                    }
-
+                    actions(theme: theme)
                     Text("非官方独立客户端 · 凭证安全保存在本机钥匙串。")
                         .font(.caption2)
                         .foregroundStyle(theme.tertiaryText)
+                        .multilineTextAlignment(.center)
                 }
-                .padding(24)
+                .padding(.horizontal, 22)
+                .padding(.top, 28)
+                .padding(.bottom, 36)
             }
             .scrollDismissesKeyboard(.interactively)
-
         }
         .sheet(item: Binding(get: { model.pendingSMSChallenge }, set: { if $0 == nil { model.cancelSMSChallenge() } }), onDismiss: { model.cancelSMSChallenge() }) { request in
             SliderCaptchaView(session: request.session) { result in
@@ -346,6 +258,203 @@ struct LoginView: View {
             if !enabled { model.cancelSMSChallenge() }
         }
         .onDisappear { model.cancelSMSChallenge() }
+    }
+
+    private func hero(theme: StudioTheme) -> some View {
+        VStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(theme.accentGradient)
+                    .frame(width: 78, height: 78)
+                    .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.4), lineWidth: 1))
+                    .shadow(color: theme.accent.opacity(0.45), radius: 20, x: 0, y: 10)
+                Image(systemName: "car.fill")
+                    .font(.system(size: 34, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+            VStack(spacing: 5) {
+                Text("智联车控")
+                    .font(.system(size: 32, weight: .heavy, design: .rounded))
+                    .foregroundStyle(theme.primaryText)
+                Text("连接你的爱车 · 随时掌握车况与远程控制")
+                    .font(.subheadline)
+                    .foregroundStyle(theme.secondaryText)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+    }
+
+    private func channelPicker(theme: StudioTheme) -> some View {
+        HStack(spacing: 4) {
+            ForEach(VehicleProvider.allCases, id: \.self) { provider in
+                let active = model.provider == provider
+                Button {
+                    Task { await model.switchProvider(provider) }
+                } label: {
+                    Text(provider.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(active ? .white : theme.secondaryText)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 36)
+                        .background {
+                            if active {
+                                Capsule(style: .continuous)
+                                    .fill(theme.accentGradient)
+                                    .shadow(color: theme.accent.opacity(0.35), radius: 8, x: 0, y: 3)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(model.isBusy)
+            }
+        }
+        .padding(4)
+        .glassPill(theme)
+    }
+
+    private func modePicker(theme: StudioTheme) -> some View {
+        HStack(spacing: 4) {
+            modeButton(title: "密码登录", active: !useSMS, theme: theme) { useSMS = false }
+            modeButton(title: "短信验证码", active: useSMS, theme: theme) { useSMS = true }
+        }
+        .padding(4)
+        .background(theme.tileSurface, in: Capsule(style: .continuous))
+        .overlay(Capsule(style: .continuous).strokeBorder(theme.borderGradient, lineWidth: 0.8))
+    }
+
+    private func modeButton(title: String, active: Bool, theme: StudioTheme, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(active ? theme.primaryText : theme.secondaryText)
+                .frame(maxWidth: .infinity)
+                .frame(height: 36)
+                .background {
+                    if active {
+                        Capsule(style: .continuous)
+                            .fill(theme.isDark ? Color.white.opacity(0.14) : Color.white)
+                            .shadow(color: theme.cardShadow, radius: 6, x: 0, y: 2)
+                    }
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func credentialsCard(theme: StudioTheme) -> some View {
+        VStack(spacing: 0) {
+            fieldRow(icon: "iphone", theme: theme) {
+                TextField("11 位手机号", text: $phone)
+                    .accessibilityIdentifier("loginPhone")
+                    .keyboardType(.phonePad)
+                    .textContentType(.username)
+                    .font(.system(size: 16, weight: .medium))
+            }
+            rowDivider(theme: theme)
+            if useSMS {
+                if model.provider == .qq {
+                    fieldRow(icon: "photo", theme: theme) {
+                        TextField("图形验证码", text: $imageCode)
+                            .font(.system(size: 16, weight: .medium))
+                        Button("获取图片") {
+                            Task { await model.requestQQImage(phone: phone) }
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.accent)
+                        .disabled(phone.count != 11 || model.isBusy)
+                    }
+                    if let b64 = model.qqImageBase64,
+                       let data = Data(base64Encoded: b64),
+                       let uiImage = UIImage(data: data) {
+                        Image(uiImage: uiImage)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(height: 44)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 10)
+                    }
+                    rowDivider(theme: theme)
+                }
+                fieldRow(icon: "message", theme: theme) {
+                    TextField("短信验证码", text: $smsCode)
+                        .keyboardType(.numberPad)
+                        .font(.system(size: 16, weight: .medium))
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        let remaining = model.smsCooldownSeconds
+                        Button(remaining > 0 ? "\(remaining)s" : "发送验证码") {
+                            Task { await model.requestSMSCode(phone: phone, imageCode: imageCode) }
+                        }
+                        .accessibilityIdentifier("loginSendSMS")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(remaining > 0 ? theme.tertiaryText : theme.accent)
+                        .disabled(phone.count != 11 || remaining > 0 || model.isBusy)
+                    }
+                    .fixedSize()
+                }
+            } else {
+                fieldRow(icon: "lock", theme: theme) {
+                    SecureField("账号密码", text: $password)
+                        .textContentType(.password)
+                        .font(.system(size: 16, weight: .medium))
+                }
+            }
+        }
+        .glassCard(theme, radius: 26)
+    }
+
+    private func fieldRow<Content: View>(icon: String, theme: StudioTheme, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(theme.secondaryText)
+                .frame(width: 20)
+            content()
+                .foregroundStyle(theme.primaryText)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 15)
+    }
+
+    private func rowDivider(theme: StudioTheme) -> some View {
+        Divider().overlay(theme.divider).padding(.leading, 48)
+    }
+
+    private func actions(theme: StudioTheme) -> some View {
+        VStack(spacing: 12) {
+            StudioPrimaryButton(
+                title: model.isBusy ? "正在登录…" : "登录",
+                icon: model.isBusy ? nil : "arrow.right",
+                theme: theme,
+                isLoading: model.isBusy,
+                enabled: canSubmit
+            ) {
+                let pwd = password
+                password = ""
+                Task {
+                    if useSMS {
+                        await model.loginSMS(phone: phone, code: smsCode)
+                    } else {
+                        await model.login(phone: phone, password: pwd)
+                    }
+                }
+            }
+            Button {
+                model.enterDemo()
+            } label: {
+                Label("体验演示车辆", systemImage: "play.circle")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(theme.primaryText)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+                    .glassPill(theme)
+            }
+            .buttonStyle(StudioPressStyle())
+            .disabled(model.isBusy)
+        }
     }
 }
 
@@ -368,6 +477,7 @@ struct GarageView: View {
     @State private var showClimate = false
     @State private var closureOperation: String?
     @State private var showLocation = false
+    @State private var showTripHistory = false
     #if BLUETOOTH_KEYS_ENABLED
     @State private var showBluetoothKey = false
     #endif
@@ -381,7 +491,7 @@ struct GarageView: View {
     var body: some View {
         let theme = StudioTheme(scheme: colorScheme)
         ZStack(alignment: .top) {
-            theme.background.ignoresSafeArea()
+            StudioBackdrop(theme: theme)
 
             // Dynamic Ambient Studio Spotlight reacting to live vehicle state
             RadialGradient(
@@ -442,7 +552,7 @@ struct GarageView: View {
                                     }
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 7)
-                                    .background(isRunningThis ? theme.accent.opacity(0.16) : theme.pillSurface, in: Capsule())
+                                    .background(isRunningThis ? AnyShapeStyle(theme.accent.opacity(0.2)) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
                                     .overlay(
                                         Capsule().stroke(
                                             isRunningThis ? AnyShapeStyle(theme.accent.opacity(0.6)) : AnyShapeStyle(theme.borderGradient),
@@ -634,9 +744,7 @@ struct GarageView: View {
                         }
                     }
                     .padding(16)
-                    .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 26))
-                    .overlay(RoundedRectangle(cornerRadius: 26).stroke(theme.borderGradient, lineWidth: 1))
-                    .shadow(color: theme.cardShadow, radius: 14, y: 6)
+                    .glassCard(theme, radius: 34)
                     .padding(.horizontal, 14)
                     .padding(.bottom, 10)
                 } else {
@@ -734,6 +842,19 @@ struct GarageView: View {
             ClimateSheet()
                 .environmentObject(model)
                 .presentationDetents([.medium])
+        }
+        .sheet(isPresented: $showTripHistory) {
+            NavigationStack {
+                if let car = model.selected {
+                    TripHistoryView(car: car)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("关闭") { showTripHistory = false }
+                            }
+                        }
+                }
+            }
+            .environmentObject(model)
         }
         .sheet(isPresented: $showLocation) {
             LocationSheet()
@@ -884,7 +1005,7 @@ struct GarageView: View {
     }
 
     private func topBar(theme: StudioTheme) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 9) {
             if model.vehicles.count > 1, let car = model.selected {
                 Menu {
                     ForEach(model.vehicles) { item in
@@ -899,43 +1020,49 @@ struct GarageView: View {
                     }
                 } label: {
                     HStack(spacing: 6) {
+                        Image(systemName: "car.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(theme.accent)
                         Text(car.name)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(theme.primaryText)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                         Image(systemName: "chevron.down")
-                            .font(.caption2.bold())
+                            .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(theme.secondaryText)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(theme.pillSurface, in: Capsule())
-                    .overlay(Capsule().stroke(theme.borderGradient, lineWidth: 1))
-                    .shadow(color: theme.cardShadow, radius: 6, y: 2)
+                    .padding(.horizontal, 13)
+                    .frame(height: 38)
+                    .glassPill(theme)
                 }
                 .disabled(model.isBusy)
             } else {
-                Text(model.selected?.name ?? "智联车控")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(theme.primaryText)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(theme.pillSurface, in: Capsule())
-                    .overlay(Capsule().stroke(theme.borderGradient, lineWidth: 1))
+                HStack(spacing: 6) {
+                    Image(systemName: "car.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(theme.accent)
+                    Text(model.selected?.name ?? "智联车控")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(theme.primaryText)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 13)
+                .frame(height: 38)
+                .glassPill(theme)
             }
 
             if model.isDemo {
                 Text("DEMO")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: 10, weight: .heavy))
                     .tracking(1)
-                    .foregroundStyle(theme.secondaryText)
+                    .foregroundStyle(theme.accent)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(theme.pillSurface, in: Capsule())
+                    .background(theme.accent.opacity(0.14), in: Capsule())
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
             #if BLUETOOTH_KEYS_ENABLED
             BluetoothKeyStatusButton(theme: theme) {
@@ -943,31 +1070,26 @@ struct GarageView: View {
             }
             #endif
 
-            // Quick Light/Dark Toggle
-            Button {
+            topBarIcon("clock.arrow.circlepath", theme: theme) { showTripHistory = true }
+
+            topBarIcon(theme.isDark ? "sun.max" : "moon.stars", theme: theme) {
                 colorSchemeMode = theme.isDark ? "light" : "dark"
-            } label: {
-                Image(systemName: theme.isDark ? "sun.max" : "moon.stars")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(theme.primaryText.opacity(0.88))
-                    .frame(width: 34, height: 34)
-                    .background(theme.pillSurface, in: Circle())
-                    .overlay(Circle().stroke(theme.borderGradient, lineWidth: 1))
-                    .shadow(color: theme.cardShadow, radius: 6, y: 2)
             }
 
-            Button {
+            topBarIcon("arrow.clockwise", theme: theme) {
                 Task { await model.refresh() }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(theme.primaryText.opacity(0.88))
-                    .frame(width: 34, height: 34)
-                    .background(theme.pillSurface, in: Circle())
-                    .overlay(Circle().stroke(theme.borderGradient, lineWidth: 1))
-                    .shadow(color: theme.cardShadow, radius: 6, y: 2)
             }
             .disabled(model.isBusy)
+        }
+    }
+
+    private func topBarIcon(_ icon: String, theme: StudioTheme, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(theme.primaryText.opacity(0.9))
+                .frame(width: 38, height: 38)
+                .glassPill(theme)
         }
     }
 
@@ -1099,7 +1221,7 @@ struct VehicleTabView: View {
         let theme = StudioTheme(scheme: colorScheme)
         NavigationStack {
             ZStack(alignment: .top) {
-                theme.background.ignoresSafeArea()
+                StudioBackdrop(theme: theme)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
@@ -1117,14 +1239,14 @@ struct VehicleTabView: View {
                                             .scaledToFit()
                                     }
                                 }
-                                .frame(width: 96, height: 54)
-                                .background(theme.background, in: RoundedRectangle(cornerRadius: 10))
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.borderGradient, lineWidth: 0.8))
+                                .frame(width: 104, height: 58)
+                                .background(theme.isDark ? Color.white.opacity(0.05) : Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(theme.glassBorder, lineWidth: 1))
 
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(car.name)
-                                        .font(.headline)
+                                        .font(.system(size: 18, weight: .bold))
                                         .foregroundStyle(theme.primaryText)
                                     Text("VIN ···· \(car.shortVIN)  ·  \(car.platformLabel)")
                                         .font(.caption)
@@ -1133,23 +1255,47 @@ struct VehicleTabView: View {
                                 Spacer()
                             }
                             .padding(14)
-                            .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                            .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                            .glassCard(theme, radius: 26)
+
+                            // 历史行程入口
+                            NavigationLink {
+                                TripHistoryView(car: car)
+                            } label: {
+                                HStack(spacing: 14) {
+                                    GlassIconTile(icon: "clock.arrow.circlepath", tint: theme.accent, theme: theme, size: 42)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text("历史行程")
+                                            .font(.system(size: 16, weight: .semibold))
+                                            .foregroundStyle(theme.primaryText)
+                                        Text("按日期查看行程里程、时长与轨迹")
+                                            .font(.caption)
+                                            .foregroundStyle(theme.secondaryText)
+                                    }
+                                    Spacer(minLength: 6)
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(theme.tertiaryText)
+                                }
+                                .padding(14)
+                                .glassCard(theme, radius: 24, tint: theme.accent)
+                            }
+                            .buttonStyle(StudioPressStyle())
 
                             if car.isJetour && !model.isDemo {
                                 NavigationLink { JetourControlSettingsView(car: car) } label: {
                                     Label("捷途车控密码", systemImage: "lock.shield")
                                         .frame(maxWidth: .infinity, alignment: .leading).padding(14)
                                 }
-                                .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 16))
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 14)
+                                .glassCard(theme, radius: 22)
                             }
 
                             // One-Tap Scene Macros Card
                             HStack {
                                 Text("一键组合场景")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(theme.secondaryText)
+                                    .font(.system(size: 17, weight: .bold))
+                                    .foregroundStyle(theme.primaryText)
                                 Spacer()
                                 if macroStore.macros.isEmpty {
                                     Button("恢复默认") {
@@ -1241,15 +1387,10 @@ struct VehicleTabView: View {
                                     }
                                 }
                             }
-                            .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                            .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                            .glassCard(theme, radius: 24)
 
                             // Comfort 2x2 Grid
-                            Text("舒适与车身")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(theme.secondaryText)
-                                .padding(.horizontal, 4)
+                            StudioSectionHeader(title: "舒适与车身", theme: theme)
 
                             LazyVGrid(columns: twoColumns, spacing: 12) {
                                 StudioFeatureTile(
@@ -1298,10 +1439,7 @@ struct VehicleTabView: View {
                             }
 
                             // Tools & Extensions
-                            Text("扩展与连接")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(theme.secondaryText)
-                                .padding(.horizontal, 4)
+                            StudioSectionHeader(title: "扩展与连接", theme: theme)
 
                             VStack(spacing: 0) {
                                 Button {
@@ -1360,9 +1498,7 @@ struct VehicleTabView: View {
                                     )
                                 }
                             }
-                            .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                            .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                            .glassCard(theme, radius: 24)
                         } else {
                             ContentUnavailableView("暂无绑定车辆", systemImage: "car.2")
                                 .padding(.top, 60)
@@ -1384,7 +1520,7 @@ struct VehicleTabView: View {
                 }
             }
             .navigationTitle("车辆")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .sheet(isPresented: $showLocation) {
                 LocationSheet()
                     .environmentObject(model)
@@ -1450,7 +1586,7 @@ struct ProfileTabView: View {
         let theme = StudioTheme(scheme: colorScheme)
         NavigationStack {
             ZStack {
-                theme.background.ignoresSafeArea()
+                StudioBackdrop(theme: theme)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
@@ -1458,16 +1594,19 @@ struct ProfileTabView: View {
                         HStack(spacing: 14) {
                             ZStack {
                                 Circle()
-                                    .fill(theme.accent.opacity(0.16))
-                                    .frame(width: 52, height: 52)
+                                    .fill(theme.accentGradient)
+                                    .frame(width: 58, height: 58)
+                                    .overlay(Circle().strokeBorder(Color.white.opacity(0.45), lineWidth: 1.2))
+                                    .shadow(color: theme.accent.opacity(0.35), radius: 12, x: 0, y: 6)
                                 Image(systemName: "person.fill")
-                                    .font(.title3)
-                                    .foregroundStyle(theme.accent)
+                                    .font(.system(size: 24, weight: .semibold))
+                                    .foregroundStyle(.white)
                             }
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(ownerNickname.isEmpty ? (model.selected?.name ?? "智联车控") : ownerNickname)
-                                    .font(.title3.weight(.semibold))
+                                    .font(.system(size: 21, weight: .bold))
                                     .foregroundStyle(theme.primaryText)
+                                    .lineLimit(1)
                                 Text(model.isDemo ? "本地演示 · \(model.provider.title) · \(model.vehicles.count) 台车" : "\(model.provider.title) · \(model.vehicles.count) 台绑定车辆")
                                     .font(.caption)
                                     .foregroundStyle(theme.secondaryText)
@@ -1478,27 +1617,23 @@ struct ProfileTabView: View {
                                 editingNickname = true
                             } label: {
                                 Image(systemName: "pencil")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(theme.secondaryText)
-                                    .padding(8)
-                                    .background(theme.tileSurface, in: Circle())
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(theme.primaryText)
+                                    .frame(width: 36, height: 36)
+                                    .glassPill(theme)
                             }
                         }
                         .padding(16)
-                        .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                        .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                        .glassCard(theme, radius: 28, tint: theme.accent)
 
                         // Daily Check-in Card（登录真实账号即显示；仅奇瑞汽车 App 通道可签到）
                         if model.showsDailyCheckinCard {
                             VStack(alignment: .leading, spacing: 10) {
-                                HStack(spacing: 10) {
-                                    Image(systemName: "calendar.badge.checkmark")
-                                        .font(.title3)
-                                        .foregroundStyle(theme.accent)
+                                HStack(spacing: 12) {
+                                    GlassIconTile(icon: "calendar.badge.checkmark", tint: theme.statusWarn, theme: theme, size: 42)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text("每日签到")
-                                            .font(.subheadline.weight(.semibold))
+                                            .font(.system(size: 16, weight: .semibold))
                                             .foregroundStyle(theme.primaryText)
                                         Text(model.supportsDailyCheckin ? checkinSubtitle : "奇瑞汽车 App 账号每日签到")
                                             .font(.caption2)
@@ -1514,11 +1649,12 @@ struct ProfileTabView: View {
                                                     .frame(width: 66)
                                             } else {
                                                 Text("立即签到")
-                                                    .font(.caption.weight(.semibold))
+                                                    .font(.system(size: 13, weight: .semibold))
                                                     .foregroundStyle(.white)
-                                                    .padding(.horizontal, 12)
-                                                    .padding(.vertical, 7)
-                                                    .background(theme.accent, in: Capsule())
+                                                    .padding(.horizontal, 16)
+                                                    .frame(height: 36)
+                                                    .background(Capsule(style: .continuous).fill(theme.accentGradient))
+                                                    .shadow(color: theme.accent.opacity(0.35), radius: 8, x: 0, y: 4)
                                             }
                                         }
                                         .disabled(model.checkinLoading || model.isBusy)
@@ -1558,22 +1694,18 @@ struct ProfileTabView: View {
                                 }
                             }
                             .padding(16)
-                            .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                            .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                            .glassCard(theme, radius: 24)
                         }
 
                         // 3D Model Showcase Card（按车型匹配云端车模与车漆 + 离线内置模型）
                         Button {
                             showCarModelGallery = true
                         } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "cube.transparent")
-                                    .font(.title3)
-                                    .foregroundStyle(theme.accent)
+                            HStack(spacing: 12) {
+                                GlassIconTile(icon: "cube.transparent", tint: theme.accent, theme: theme, size: 42)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("3D 车模与车漆")
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.system(size: 16, weight: .semibold))
                                         .foregroundStyle(theme.primaryText)
                                     Text("按车型自动匹配 · 云端模型可按需下载 · 内置挖掘机/塔吊")
                                         .font(.caption2)
@@ -1585,9 +1717,7 @@ struct ProfileTabView: View {
                                     .foregroundStyle(theme.secondaryText)
                             }
                             .padding(16)
-                            .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                            .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                            .glassCard(theme, radius: 24)
                         }
                         .buttonStyle(.plain)
 
@@ -1611,9 +1741,7 @@ struct ProfileTabView: View {
                                 .foregroundStyle(theme.secondaryText)
                         }
                         .padding(16)
-                        .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                        .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                        .glassCard(theme, radius: 24)
 
                         // Appearance Card
                         VStack(alignment: .leading, spacing: 12) {
@@ -1628,16 +1756,11 @@ struct ProfileTabView: View {
                             .pickerStyle(.segmented)
                         }
                         .padding(16)
-                        .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                        .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                        .glassCard(theme, radius: 24)
 
                         // Bound Vehicles Card
                         if !model.vehicles.isEmpty {
-                            Text("我的车辆")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(theme.secondaryText)
-                                .padding(.horizontal, 4)
+                            StudioSectionHeader(title: "我的车辆", theme: theme)
 
                             VStack(spacing: 0) {
                                 ForEach(Array(model.vehicles.enumerated()), id: \.element.id) { index, car in
@@ -1678,16 +1801,11 @@ struct ProfileTabView: View {
                                     }
                                 }
                             }
-                            .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                            .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                            .glassCard(theme, radius: 24)
                         }
 
                         // Preferences & Diagnostics
-                        Text("偏好与工具")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(theme.secondaryText)
-                            .padding(.horizontal, 4)
+                        StudioSectionHeader(title: "偏好与工具", theme: theme)
 
                         VStack(spacing: 0) {
                             HStack {
@@ -1847,22 +1965,18 @@ struct ProfileTabView: View {
                             }
 
                         }
-                        .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                        .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                        .glassCard(theme, radius: 24)
 
                         // Logout Card
                         Button {
                             model.logout()
                         } label: {
                             Text(model.isDemo ? "退出演示" : "退出登录")
-                                .font(.subheadline.weight(.semibold))
+                                .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(.red)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 15)
-                                .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 18))
-                                .overlay(RoundedRectangle(cornerRadius: 18).stroke(theme.borderGradient, lineWidth: 1))
-                                .shadow(color: theme.cardShadow, radius: 8, y: 3)
+                                .glassCard(theme, radius: 24)
                         }
                         .padding(.top, 4)
                     }
@@ -1871,7 +1985,7 @@ struct ProfileTabView: View {
                 }
             }
             .navigationTitle("我的")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .alert("修改昵称", isPresented: $editingNickname) {
                 TextField("输入车主昵称", text: $nicknameDraft)
                 Button("保存") {
@@ -1924,17 +2038,10 @@ private struct StudioFeatureTile: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(tint.opacity(0.14))
-                        .frame(width: 36, height: 36)
-                    Image(systemName: icon)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(tint)
-                }
+                GlassIconTile(icon: icon, tint: tint, theme: theme, size: 38)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(theme.primaryText)
                     Text(subtitle)
                         .font(.caption2)
@@ -1943,10 +2050,9 @@ private struct StudioFeatureTile: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(theme.borderGradient, lineWidth: 1))
-            .shadow(color: theme.cardShadow, radius: 8, y: 3)
+            .glassCard(theme, radius: 24)
         }
+        .buttonStyle(StudioPressStyle())
         .disabled(disabled)
         .opacity(disabled ? 0.5 : 1)
     }
@@ -1961,28 +2067,22 @@ struct StudioNavRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(iconBg.opacity(0.15))
-                    .frame(width: 32, height: 32)
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(iconBg)
-            }
+            GlassIconTile(icon: icon, tint: iconBg, theme: theme, size: 34)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.subheadline.weight(.medium))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(theme.primaryText)
                 Text(subtitle)
                     .font(.caption2)
                     .foregroundStyle(theme.secondaryText)
+                    .lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 6)
             Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
+                .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(theme.tertiaryText)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
@@ -2011,10 +2111,8 @@ struct TelemetryPillBar: View {
                 slotColumn(resolved)
             }
         }
-        .padding(.vertical, 10)
-        .background(theme.pillSurface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.borderGradient, lineWidth: 1))
-        .shadow(color: theme.cardShadow, radius: 8, y: 3)
+        .padding(.vertical, 12)
+        .glassCard(theme, radius: 24)
     }
 
     @ViewBuilder
@@ -2210,33 +2308,26 @@ private struct DockHeroStartButton: View {
                     .scaleEffect(isRunning && pulse ? 1.08 : 1.0)
                     .animation(isRunning ? .easeInOut(duration: 1.8).repeatForever(autoreverses: true) : .default, value: pulse)
 
-                // Machined metallic outer bevel ring
+                // Liquid glass outer ring
                 Circle()
-                    .fill(theme.tileSurface)
-                    .frame(width: 72, height: 72)
+                    .fill(.ultraThinMaterial)
+                    .frame(width: 74, height: 74)
+                    .overlay(Circle().fill(isRunning ? theme.statusReady.opacity(0.18) : theme.accent.opacity(0.10)))
                     .overlay(
                         Circle().stroke(
                             isRunning
-                                ? AnyShapeStyle(theme.statusReady.opacity(0.75))
-                                : AnyShapeStyle(
-                                    LinearGradient(
-                                        colors: theme.isDark
-                                            ? [Color.white.opacity(0.32), Color.white.opacity(0.06)]
-                                            : [Color.black.opacity(0.14), Color.black.opacity(0.04)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                ),
+                                ? AnyShapeStyle(theme.statusReady.opacity(0.8))
+                                : AnyShapeStyle(theme.glassBorder),
                             lineWidth: 1.6
                         )
                     )
-                    .shadow(color: theme.cardShadow, radius: 8, y: 4)
+                    .shadow(color: isRunning ? theme.statusReady.opacity(0.35) : theme.accent.opacity(0.20), radius: 16, x: 0, y: 8)
 
                 if holdProgress > 0 {
                     Circle()
                         .trim(from: 0, to: holdProgress)
                         .stroke(isRunning ? theme.statusWarn : theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .frame(width: 72, height: 72)
+                        .frame(width: 74, height: 74)
                         .rotationEffect(.degrees(-90))
                 }
 
@@ -2244,7 +2335,7 @@ private struct DockHeroStartButton: View {
                     ProgressView().tint(theme.primaryText)
                 } else {
                     Image(systemName: icon)
-                        .font(.system(size: 25, weight: .light))
+                        .font(.system(size: 26, weight: .medium))
                         .foregroundStyle(isRunning ? theme.statusReady : theme.primaryText)
                 }
             }
@@ -2326,15 +2417,16 @@ private struct DockCircleButton: View {
         VStack(spacing: 8) {
             ZStack {
                 Circle()
-                    .fill(theme.tileSurface)
+                    .fill(.ultraThinMaterial)
                     .frame(width: size, height: size)
+                    .overlay(Circle().fill(isActive ? theme.statusWarn.opacity(0.16) : Color.white.opacity(theme.isDark ? 0.04 : 0.30)))
                     .overlay(
                         Circle().stroke(
-                            isActive ? AnyShapeStyle(theme.statusWarn.opacity(0.6)) : AnyShapeStyle(theme.borderGradient),
+                            isActive ? AnyShapeStyle(theme.statusWarn.opacity(0.7)) : AnyShapeStyle(theme.glassBorder),
                             lineWidth: 1
                         )
                     )
-                    .shadow(color: theme.cardShadow, radius: 4, y: 2)
+                    .shadow(color: theme.glassShadow, radius: 8, x: 0, y: 4)
 
                 if holdProgress > 0 {
                     Circle()
@@ -2348,7 +2440,7 @@ private struct DockCircleButton: View {
                     ProgressView().controlSize(.small).tint(theme.primaryText)
                 } else {
                     Image(systemName: icon)
-                        .font(.system(size: 18, weight: .medium))
+                        .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(isActive ? theme.statusWarn : theme.primaryText)
                 }
             }
@@ -2443,14 +2535,17 @@ private struct DockGridButton: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 11)
         }
-        .background(theme.tileSurface, in: RoundedRectangle(cornerRadius: 14))
-        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .background(
+            theme.isDark ? Color.white.opacity(0.06) : Color.white.opacity(0.60),
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(isActive ? AnyShapeStyle(theme.accent.opacity(0.45)) : AnyShapeStyle(theme.borderGradient), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(isActive ? AnyShapeStyle(theme.accent.opacity(0.5)) : AnyShapeStyle(theme.borderGradient), lineWidth: 1)
         )
         .scaleEffect(isPressing ? 0.96 : 1.0)
-        .contentShape(RoundedRectangle(cornerRadius: 14))
+        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .opacity(disabled && !isLoading ? 0.45 : 1)
         .onAppear { spin = true }
         .onTapGesture {
@@ -2530,9 +2625,7 @@ private struct FloatingToast: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .foregroundStyle(theme.primaryText)
-        .background(theme.dockSurface.opacity(0.96), in: Capsule())
-        .overlay(Capsule().stroke(theme.borderGradient, lineWidth: 1))
-        .shadow(color: .black.opacity(theme.isDark ? 0.35 : 0.12), radius: 12, y: 5)
+        .glassPill(theme)
     }
 }
 
@@ -2554,7 +2647,7 @@ private struct ClimateSheet: View {
         let theme = StudioTheme(scheme: colorScheme)
         NavigationStack {
             ZStack {
-                theme.background.ignoresSafeArea()
+                StudioBackdrop(theme: theme)
 
                 RadialGradient(
                     colors: [thermalColor.opacity(0.18), .clear],
@@ -2614,8 +2707,7 @@ private struct ClimateSheet: View {
                         }
                     }
                     .padding(18)
-                    .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 22))
-                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(theme.borderGradient, lineWidth: 1))
+                    .glassCard(theme, radius: 28, tint: thermalColor)
 
                     // Duration Selector
                     VStack(alignment: .leading, spacing: 10) {
@@ -2643,8 +2735,7 @@ private struct ClimateSheet: View {
                         }
                     }
                     .padding(16)
-                    .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
+                    .glassCard(theme, radius: 24)
 
                     // Action Buttons
                     HStack(spacing: 12) {
@@ -2656,8 +2747,8 @@ private struct ClimateSheet: View {
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
-                                .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 14))
-                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.borderGradient, lineWidth: 1))
+                                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(theme.glassBorder, lineWidth: 1))
                                 .foregroundStyle(.red)
                         }
 
@@ -2669,7 +2760,11 @@ private struct ClimateSheet: View {
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
-                                .background(thermalColor, in: RoundedRectangle(cornerRadius: 14))
+                                .background(
+                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                        .fill(LinearGradient(colors: [thermalColor, thermalColor.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                )
+                                .shadow(color: thermalColor.opacity(0.35), radius: 12, x: 0, y: 6)
                                 .foregroundStyle(.white)
                         }
                     }

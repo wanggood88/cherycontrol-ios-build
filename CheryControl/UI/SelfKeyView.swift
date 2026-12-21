@@ -54,7 +54,7 @@ struct SelfKeyView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            theme.background.ignoresSafeArea()
+            StudioBackdrop(theme: theme)
 
             // Subtle ambient status aura
             RadialGradient(
@@ -172,9 +172,7 @@ struct SelfKeyView: View {
                             )
                         }
                     }
-                    .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                    .shadow(color: theme.cardShadow, radius: 10, y: 4)
+                    .glassCard(theme, radius: 24)
 
                     Text(unlocked ? "首次连接请在车旁完成配对。本页用于近场钥匙连接，首页远程按钮仍通过云端发送。"
                          : "补齐本车连接资料后，本页会自动出现「连接车辆」入口。首次准备资料和领取钥匙需要联网。")
@@ -249,9 +247,7 @@ struct SelfKeyView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-        .shadow(color: theme.cardShadow, radius: 10, y: 4)
+        .glassCard(theme, radius: 24)
     }
 
     private var isCurrentVehicleConnection: Bool {
@@ -557,9 +553,7 @@ struct SelfKeyView: View {
                     .disabled(channel.running)
                 }
             }
-            .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-            .shadow(color: theme.cardShadow, radius: 10, y: 4)
+            .glassCard(theme, radius: 24)
         }
     }
 

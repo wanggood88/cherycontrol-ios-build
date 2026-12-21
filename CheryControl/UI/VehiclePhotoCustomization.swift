@@ -276,7 +276,7 @@ struct VehiclePhotoCalibratorView: View {
         let theme = StudioTheme(scheme: colorScheme)
         NavigationStack {
             ZStack {
-                theme.background.ignoresSafeArea()
+                StudioBackdrop(theme: theme)
 
                 VStack(spacing: 20) {
                     Text("直接拖动四个胎压标签到车辆对应轮子位置")
@@ -315,8 +315,7 @@ struct VehiclePhotoCalibratorView: View {
                         .frame(width: w, height: h)
                     }
                     .frame(height: 250)
-                    .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 22))
-                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(theme.borderGradient, lineWidth: 1))
+                    .glassCard(theme, radius: 26)
                     .padding(.horizontal, 18)
 
                     // Actions
@@ -338,8 +337,7 @@ struct VehiclePhotoCalibratorView: View {
                                     .font(.subheadline.weight(.medium))
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
-                                    .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 12))
-                                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.borderGradient, lineWidth: 1))
+                                    .glassCard(theme, radius: 22)
                             }
 
                             if photoStore.customImage(for: vin) != nil {
@@ -350,8 +348,7 @@ struct VehiclePhotoCalibratorView: View {
                                         .font(.subheadline.weight(.medium))
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 12)
-                                        .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 12))
-                                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.borderGradient, lineWidth: 1))
+                                        .glassCard(theme, radius: 22)
                                 }
                             }
                         }

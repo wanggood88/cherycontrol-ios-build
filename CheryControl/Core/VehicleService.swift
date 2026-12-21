@@ -224,6 +224,14 @@ public actor VehicleService {
         guard !qqMode else { throw CheryError.unsupported }
         return try await operation { try await client.dailySignIn() }
     }
+    public func tripRecords(vin: String) async throws -> JSON {
+        guard !qqMode else { throw CheryError.unsupported }
+        return try await operation { try await client.tripRecords(vin: vin) }
+    }
+    public func oneDayTrips(day: String, vin: String) async throws -> JSON {
+        guard !qqMode else { throw CheryError.unsupported }
+        return try await operation { try await client.oneDayTrips(day: day, vin: vin) }
+    }
     public func state(vin: String) async throws -> VehicleSnapshot {
         try await operation {
             if qqMode { try await requireQQVehicle(vin); return VehicleSnapshot(from: try await client.readNtspState(vin: vin), protocolName: "qq") }

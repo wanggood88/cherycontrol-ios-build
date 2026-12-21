@@ -404,7 +404,7 @@ struct HomeTopLayoutSettingsView: View {
     var body: some View {
         let theme = StudioTheme(scheme: colorScheme)
         ZStack {
-            theme.background.ignoresSafeArea()
+            StudioBackdrop(theme: theme)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     // Live Preview
@@ -456,10 +456,10 @@ struct HomeTopLayoutSettingsView: View {
                                             .foregroundStyle(selected ? theme.accent : theme.tertiaryText)
                                     }
                                     .padding(14)
-                                    .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 16))
+                                    .glassCard(theme, radius: 20, tint: selected ? theme.accent : nil)
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 16)
-                                            .stroke(selected ? theme.accent.opacity(0.6) : theme.divider, lineWidth: selected ? 1.5 : 1)
+                                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                            .stroke(selected ? theme.accent.opacity(0.65) : Color.clear, lineWidth: 1.5)
                                     )
                                 }
                                 .buttonStyle(.plain)
@@ -497,8 +497,7 @@ struct HomeTopLayoutSettingsView: View {
                                 }
                             }
                         }
-                        .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
+                        .glassCard(theme, radius: 24)
 
                         Text("提示：点击任意栏位可修改标题、单位，或绑定当前车辆返回的任意原始 JSON 字段（例如 QQ / 混动车型的专属电量或续航字段）。长按首页车况条也可快速打开此页。")
                             .font(.caption2)
@@ -521,8 +520,7 @@ struct HomeTopLayoutSettingsView: View {
                                 }
                             }
                         }
-                        .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
+                        .glassCard(theme, radius: 24)
 
                         Text("默认显示四轮胎压（无胎压数值但有低压报警字段时自动显示「正常 / 低压报警」）。也可点击任意角标绑定电池温度、总电压、CLTC 续航等任意原始车况字段，或单独关闭隐藏。")
                             .font(.caption2)
@@ -537,8 +535,8 @@ struct HomeTopLayoutSettingsView: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 13)
-                            .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 14))
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.divider, lineWidth: 1))
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(theme.glassBorder, lineWidth: 1))
                     }
                     .padding(.top, 4)
                 }

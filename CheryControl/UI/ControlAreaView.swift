@@ -58,7 +58,7 @@ struct ControlAreaView: View {
     var body: some View {
         let theme = StudioTheme(scheme: colorScheme)
         ZStack(alignment: .top) {
-            theme.background.ignoresSafeArea()
+            StudioBackdrop(theme: theme)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -142,9 +142,7 @@ struct ControlAreaView: View {
                                     }
                                 }
                                 .padding(14)
-                                .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 20))
-                                .overlay(RoundedRectangle(cornerRadius: 20).stroke(theme.borderGradient, lineWidth: 1))
-                                .shadow(color: theme.cardShadow, radius: 8, y: 3)
+                                .glassCard(theme, radius: 24)
                             }
                         }
 
@@ -212,23 +210,35 @@ struct ControlAreaView: View {
     private func categoryChip(title: String, isSelected: Bool, theme: StudioTheme, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(isSelected ? (theme.isDark ? .black : .white) : theme.secondaryText)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(isSelected ? theme.accent : theme.pillSurface, in: Capsule())
-                .overlay(Capsule().stroke(isSelected ? AnyShapeStyle(Color.clear) : AnyShapeStyle(theme.borderGradient), lineWidth: 1))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(isSelected ? Color.white : theme.primaryText)
+                .padding(.horizontal, 14)
+                .frame(height: 36)
+                .background {
+                    if isSelected {
+                        Capsule(style: .continuous)
+                            .fill(theme.accentGradient)
+                            .shadow(color: theme.accent.opacity(0.35), radius: 8, x: 0, y: 4)
+                    } else {
+                        GlassPillBackground(theme: theme)
+                    }
+                }
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(isSelected ? AnyShapeStyle(Color.white.opacity(0.3)) : AnyShapeStyle(theme.glassBorder), lineWidth: 1)
+                )
         }
+        .buttonStyle(StudioPressStyle())
     }
 
     private func groupedActionCard(item: ConfiguredControl, theme: StudioTheme) -> some View {
         HStack(spacing: 10) {
             Image(systemName: item.icon)
-                .font(.system(size: 15, weight: .medium))
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(theme.accent)
                 .frame(width: 24)
             Text(item.title)
-                .font(.caption.weight(.semibold))
+                .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(theme.primaryText)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
@@ -237,8 +247,14 @@ struct ControlAreaView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.tileSurface, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.borderGradient, lineWidth: 0.8))
+        .background(
+            theme.isDark ? Color.white.opacity(0.06) : Color.white.opacity(0.58),
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(theme.glassBorder, lineWidth: 0.8)
+        )
     }
 }
 

@@ -151,7 +151,7 @@ struct CarModelGalleryView: View {
         let theme = StudioTheme(scheme: colorScheme)
         NavigationStack {
             ZStack {
-                theme.background.ignoresSafeArea()
+                StudioBackdrop(theme: theme)
                 VStack(spacing: 10) {
                     banner(theme: theme)
                     stage(theme: theme)
@@ -207,13 +207,11 @@ struct CarModelGalleryView: View {
     // MARK: - Banner
 
     private func banner(theme: StudioTheme) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "car.fill")
-                .font(.caption)
-                .foregroundStyle(theme.accent)
+        HStack(spacing: 10) {
+            GlassIconTile(icon: "car.fill", tint: theme.accent, theme: theme, size: 36)
             VStack(alignment: .leading, spacing: 1) {
                 Text(vehicleBanner)
-                    .font(.caption.weight(.semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(theme.primaryText)
                     .lineLimit(1)
                 Text("当前模型：\(currentTitle)")
@@ -226,15 +224,18 @@ struct CarModelGalleryView: View {
                 showLibrary = true
             } label: {
                 Label("模型库", systemImage: "square.grid.2x2.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(theme.accent)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 6)
-                    .background(theme.tileSurface, in: Capsule())
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 13)
+                    .frame(height: 34)
+                    .background(Capsule(style: .continuous).fill(theme.accentGradient))
+                    .shadow(color: theme.accent.opacity(0.32), radius: 8, x: 0, y: 4)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(StudioPressStyle())
             .accessibilityLabel("打开模型库")
         }
+        .padding(10)
+        .glassCard(theme, radius: 24)
     }
 
     // MARK: - Stage
@@ -242,7 +243,7 @@ struct CarModelGalleryView: View {
     @ViewBuilder
     private func stage(theme: StudioTheme) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
                 .fill(Color(uiColor: CarModelSceneConfigurator.background(isDark: isDark)))
 
             if let pending = pendingPack {
@@ -266,7 +267,7 @@ struct CarModelGalleryView: View {
                     autoRotate: autoRotate,
                     resetToken: resetToken
                 )
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
                 stageChrome(theme: theme)
             } else {
                 placeholder(message: "未找到该模型，请在模型库中重新选择或下载。", showsRetry: false, theme: theme)
@@ -274,8 +275,8 @@ struct CarModelGalleryView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .frame(minHeight: 220)
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(theme.borderGradient, lineWidth: 1))
-        .shadow(color: theme.cardShadow, radius: 12, y: 5)
+        .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(theme.glassBorder, lineWidth: 1))
+        .shadow(color: theme.glassShadow, radius: 18, x: 0, y: 10)
     }
 
     private func placeholder(message: String, showsRetry: Bool, theme: StudioTheme) -> some View {
@@ -401,8 +402,9 @@ struct CarModelGalleryView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(theme.accent, in: Capsule())
+                .frame(height: 38)
+                .background(Capsule(style: .continuous).fill(theme.accentGradient))
+                .shadow(color: theme.accent.opacity(0.34), radius: 10, x: 0, y: 5)
         }
         .buttonStyle(.plain)
     }
@@ -433,10 +435,10 @@ struct CarModelGalleryView: View {
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
                             .background(
-                                active ? AnyShapeStyle(theme.accent) : AnyShapeStyle(theme.dockSurface),
+                                active ? AnyShapeStyle(theme.accentGradient) : AnyShapeStyle(.ultraThinMaterial),
                                 in: Capsule()
                             )
-                            .overlay(Capsule().stroke(theme.borderGradient, lineWidth: active ? 0 : 1))
+                            .overlay(Capsule().strokeBorder(active ? AnyShapeStyle(Color.white.opacity(0.3)) : AnyShapeStyle(theme.glassBorder), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("车漆：\(swatch.name)")
@@ -491,9 +493,7 @@ struct CarModelGalleryView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
-        .background(theme.dockSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(theme.borderGradient, lineWidth: 1))
-        .shadow(color: theme.cardShadow, radius: 8, y: 3)
+        .glassCard(theme, radius: 24)
     }
 
     // MARK: - Actions & loading

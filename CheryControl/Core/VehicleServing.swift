@@ -30,6 +30,9 @@ public protocol VehicleServing: Actor {
     func logout() async throws
     func accountDetails() async throws -> JSON
     func dailySignIn() async throws -> JSON
+    /// 行程历史：日期索引（NTSP / 智云）与单日行程（NTSP / DTSP / 智云）。
+    func tripRecords(vin: String) async throws -> JSON
+    func oneDayTrips(day: String, vin: String) async throws -> JSON
     #if DEBUG
     func inspectPlatformCredentials() async throws -> [String: Bool]
     #endif
@@ -46,5 +49,7 @@ public extension VehicleServing {
     func verifyDevice(phone: String, code: String) async throws { throw CheryError.unsupported }
     func accountDetails() async throws -> JSON { throw CheryError.unsupported }
     func dailySignIn() async throws -> JSON { throw CheryError.unsupported }
+    func tripRecords(vin: String) async throws -> JSON { throw CheryError.unsupported }
+    func oneDayTrips(day: String, vin: String) async throws -> JSON { throw CheryError.unsupported }
 }
 extension VehicleService: VehicleServing {}

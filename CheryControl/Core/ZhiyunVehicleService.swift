@@ -116,6 +116,12 @@ public actor ZhiyunVehicleService: VehicleServing {
             throw CheryError.unsupported
         }
     }
+    public func tripRecords(vin: String) async throws -> JSON {
+        try await operation {
+            guard try await fetchVehicles().contains(where: { $0.vin == vin }) else { throw CheryError.invalidInput }
+            return try await client.tripRecords(vin: vin)
+        }
+    }
     public func submit(_ action: VehicleAction, vin: String, airTemp: Int = 24, airMinutes: Int = 10) async throws -> CommandTicket {
         if action == .tailgateOpen || action == .tailgateClose {
             let permissions = try? await client.permissions(vin: vin)

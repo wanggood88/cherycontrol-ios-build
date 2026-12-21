@@ -10,6 +10,7 @@ import UIKit
     @AppStorage("chery.colorScheme") private var colorSchemeMode = "system"
 
     init() {
+        Self.configureAppearance()
         #if !WIDGETS_DISABLED
         WidgetFeedback.shared.configure()
         #endif
@@ -26,6 +27,28 @@ import UIKit
             "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
             "build": Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown",
         ])
+    }
+
+    /// iOS 26 风格玻璃导航栏：超薄材质背景 + 大号粗体标题。
+    private static func configureAppearance() {
+        let nav = UINavigationBarAppearance()
+        nav.configureWithTransparentBackground()
+        nav.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+        nav.backgroundColor = .clear
+        nav.shadowColor = .clear
+        nav.titleTextAttributes = [.foregroundColor: UIColor.label]
+        nav.largeTitleTextAttributes = [
+            .foregroundColor: UIColor.label,
+            .font: UIFont.systemFont(ofSize: 34, weight: .heavy),
+        ]
+        UINavigationBar.appearance().standardAppearance = nav
+        UINavigationBar.appearance().scrollEdgeAppearance = nav
+        UINavigationBar.appearance().compactAppearance = nav
+
+        let tab = UITabBarAppearance()
+        tab.configureWithTransparentBackground()
+        UITabBar.appearance().standardAppearance = tab
+        UITabBar.appearance().scrollEdgeAppearance = tab
     }
 
     private var preferredScheme: ColorScheme? {

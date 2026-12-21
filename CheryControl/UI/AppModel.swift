@@ -670,6 +670,26 @@ final class AppModel: ObservableObject {
         catch { _ = await handleSessionExpiry(error); throw error }
     }
 
+    /// 历史行程查询：record=日期索引（NTSP/智云），day=单日行程，last/detail=最近一次行程回退。
+    func loadTripData(_ kind: String, day: String?, expectedVehicleID: String) async throws -> JSON {
+        guard let car = selected, car.controlID == expectedVehicleID else { throw CheryError.invalidInput }
+        if isDemo { return .null }
+        guard let service else { throw CheryError.unsupported }
+        DiagnosticLog.shared.record("user.trip_history", ["kind": kind, "vin": car.vin])
+        do {
+            switch kind {
+            case "record": return try await service.tripRecords(vin: car.vin)
+            case "day": return try await service.oneDayTrips(day: day ?? "", vin: car.vin)
+            case "last": return try await service.readData("driveLast", parameters: [:], vin: car.vin)
+            case "detail": return try await service.readData("driveDetail", parameters: [:], vin: car.vin)
+            default: throw CheryError.unsupported
+            }
+        } catch {
+            _ = await handleSessionExpiry(error)
+            throw error
+        }
+    }
+
     func prepareHomeQuickAction(_ entry: HomeQuickAction) async -> Vehicle? {
         await initializationTask?.value
         await automaticRefreshTask?.value
