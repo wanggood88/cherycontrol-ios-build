@@ -495,59 +495,96 @@ private struct HudTyreCell: View {
         return fallbackTitle
     }
 
+    private var valueColor: Color {
+        isLow ? palette.warn : palette.text
+    }
+
+    private var borderColor: Color {
+        isLow ? palette.warn.opacity(0.55) : palette.stroke.opacity(0.8)
+    }
+
+    private var temperatureValue: String {
+        tyre?.temperatureText ?? "— ℃"
+    }
+
+    private var accessibilityText: String {
+        var text = valueText + " " + unit.rawValue
+        if showTemperature {
+            text += "，胎温 " + (tyre?.temperatureText ?? "未知")
+        }
+        return text
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 4) {
-                Text(label)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(palette.subtext)
-                Spacer(minLength: 2)
-                Circle()
-                    .fill(statusColor)
-                    .frame(width: 5, height: 5)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(valueText)
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(isLow ? palette.warn : palette.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.62)
-                if tyre?.pressureKPa != nil {
-                    Text(unit.rawValue)
-                        .font(.system(size: 8.5, weight: .medium))
-                        .foregroundStyle(palette.faint)
-                }
-            }
-            HStack(spacing: 3) {
-                if showTemperature {
-                    Text(tyre?.temperatureText ?? "— ℃")
-                        .font(.system(size: 9, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(palette.faint)
-                }
-                Spacer(minLength: 0)
-                if isLow {
-                    Text("偏低")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(palette.warn)
-                }
-            }
+            titleRow
+            valueRow
+            metaRow
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(palette.panelStrong)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(isLow ? palette.warn.opacity(0.55) : palette.stroke.opacity(0.8), lineWidth: 0.8)
-        )
+        .background(cellBackground)
+        .overlay(cellBorder)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label)胎压")
-        .accessibilityValue(valueText + " " + unit.rawValue + (showTemperature ? "，胎温 " + (tyre?.temperatureText ?? "未知") : ""))
+        .accessibilityLabel(label + "胎压")
+        .accessibilityValue(accessibilityText)
+    }
+
+    private var titleRow: some View {
+        HStack(spacing: 4) {
+            Text(label)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(palette.subtext)
+            Spacer(minLength: 2)
+            Circle()
+                .fill(statusColor)
+                .frame(width: 5, height: 5)
+        }
+    }
+
+    private var valueRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text(valueText)
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(valueColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.62)
+            if tyre?.pressureKPa != nil {
+                Text(unit.rawValue)
+                    .font(.system(size: 8.5, weight: .medium))
+                    .foregroundStyle(palette.faint)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var metaRow: some View {
+        HStack(spacing: 3) {
+            if showTemperature {
+                Text(temperatureValue)
+                    .font(.system(size: 9, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(palette.faint)
+            }
+            Spacer(minLength: 0)
+            if isLow {
+                Text("偏低")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(palette.warn)
+            }
+        }
+    }
+
+    private var cellBackground: some View {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(palette.panelStrong)
+    }
+
+    private var cellBorder: some View {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .strokeBorder(borderColor, lineWidth: 0.8)
     }
 }
 
