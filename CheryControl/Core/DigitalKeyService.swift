@@ -111,11 +111,25 @@ public final class DigitalKeyService: ObservableObject {
     private var clientPhone = ""
     private var clientVIN = ""
 
-    /// 只校验「本车连接资料齐不齐」和「当前选的车有没有变」。
-    /// 授权码已取消，这里不再有任何凭证判断。
+    /// 只校验「当前选的车」与「本机奇瑞账号登录态」。
+    /// 00 初始化 / 35 查询 / 31 领取 / 37 取蓝牙标识都不需要广播名参数：
+    /// 广播名与配对参数只在真正发起 BLE 连接时由 KeyAccessGate 校验。
+    /// 不能反过来用它们拦住登记，否则车辆列表漏发 bleMac 时永远走不到 37 补全。
     private func requireAuthorization(vin: String, boundClient: Bool = false) -> Bool {
-        guard KeyAccessGate.unlocked(vin: vin) else {
-            message = "本车连接资料还不完整，请先在数字钥匙页补全本车标识。"
+        guard !vin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            message = "请先在首页选择车辆。"
+            return false
+        }
+        var activeSession: Session?
+        do { activeSession = try KeychainStore.loadActiveCherySession() } catch { activeSession = nil }
+        guard let session = activeSession else {
+            message = "本机没有可用的奇瑞账号登录态，先回主界面登录或刷新一次车辆列表。"
+            return false
+        }
+        let token = session.sdk["sdk_token"]?.text ?? ""
+        let dtsp = session.sdk["dtspUserId"]?.text ?? ""
+        guard token.count > 20, !dtsp.isEmpty else {
+            message = "当前登录通道缺少钥匙服务凭证（sdk_token / dtspUserId），请使用奇瑞汽车 App 账号登录。"
             return false
         }
         guard !boundClient || clientVIN == vin else {
@@ -237,7 +251,7 @@ public final class DigitalKeyService: ObservableObject {
             case .notSignedIn:
                 return "本机没有可用的登录态，先回主界面刷新一次车辆列表。"
             case .notRegistered:
-                return "这台手机还没登记过钥匙（缺 00 会话）。先在「检查与领取钥匙」完成一次，再来补全资料。"
+                return "这台手机还没登记过钥匙（缺 00 会话）。先点上方「领取本机钥匙」完成登记，再回来点「从云端补全本车标识」。"
             case .sessionMismatch:
                 return "本机保存的开通会话属于另一个账号或设备，先清理开通会话再试。"
             case .noIdentifierReturned:

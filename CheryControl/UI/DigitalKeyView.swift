@@ -29,7 +29,7 @@ struct DigitalKeyView: View {
 
     var body: some View {
         let theme = StudioTheme(scheme: colorScheme)
-        let claimDisabled = service.busy || vin.isEmpty || !vinAuthorized || model.isDemo || !licenseReady
+        let claimDisabled = service.busy || vin.isEmpty || !vinAuthorized || model.isDemo || model.provider != .chery
         ZStack(alignment: .top) {
             StudioBackdrop(theme: theme)
             RadialGradient(
@@ -77,6 +77,13 @@ struct DigitalKeyView: View {
                     .frame(maxWidth: .infinity)
                     .padding(18)
                     .glassCard(theme, radius: 26)
+
+                    if !licenseReady && !model.isDemo {
+                        Text("本车连接标识还未补全，不影响先登记本机钥匙。领取后返回上一页，点「从云端补全本车标识」再连接车辆。")
+                            .font(.caption)
+                            .foregroundStyle(theme.secondaryText)
+                            .padding(.horizontal, 4)
+                    }
 
                     // Primary Claim / Return CTA
                     if !service.hasMaterial {
@@ -298,7 +305,7 @@ struct DigitalKeyView: View {
     /// 任何一步没能推进（阶段没变、不允许领取、曾经结果不确定）就停在这里，
     /// 不硬着头皮往下写，避免把一次性的领料做重。
     private func claimAll() async {
-        guard !vin.isEmpty, vinAuthorized, !service.busy, !model.isDemo, licenseReady else { return }
+        guard !vin.isEmpty, vinAuthorized, !service.busy, !model.isDemo, model.provider == .chery else { return }
         await service.syncAccount(vin: vin)
         guard service.step != .uncertain else { return }
         if service.step == .idle {

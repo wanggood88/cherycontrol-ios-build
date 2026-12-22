@@ -470,7 +470,7 @@ struct SelfKeyView: View {
                         .font(.caption2)
                         .foregroundStyle(theme.tertiaryText)
                 } else if !configurationReady {
-                    Text("更新后仍提示缺失时，点「从云端补全本车标识」按 VIN 再查一次。")
+                    Text("更新后仍提示缺失时，点「从云端补全本车标识」按 VIN 再查一次；若提示缺 00 会话，先到下方「本机钥匙」完成登记，再回来点一次。")
                         .font(.caption2)
                         .foregroundStyle(theme.tertiaryText)
                 }
@@ -511,15 +511,16 @@ struct SelfKeyView: View {
 
             VStack(spacing: 0) {
                 if !unlocked {
-                    HStack(spacing: 10) {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .foregroundStyle(theme.statusWarn)
-                        Text("资料未补齐：先完成上方「更新车辆资料」")
-                            .font(.subheadline)
-                            .foregroundStyle(theme.secondaryText)
-                        Spacer()
+                    NavigationLink { DigitalKeyView() } label: {
+                        StudioNavRow(
+                            icon: "arrow.down.circle.fill",
+                            iconBg: theme.statusWarn,
+                            title: "本机钥匙（登记 / 领取）",
+                            subtitle: "先登记本机钥匙身份，再用上方「从云端补全本车标识」",
+                            theme: theme
+                        )
                     }
-                    .padding(16)
+                    .disabled(channel.running || channel.daemonRunning)
                 } else if materialReady == nil {
                     HStack(spacing: 10) {
                         ProgressView().controlSize(.small)
