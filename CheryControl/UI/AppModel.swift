@@ -1076,7 +1076,13 @@ final class AppModel: ObservableObject {
     func performConfigured(_ control: ConfiguredControl, expectedVehicleID: String) async {
         guard !isBusy, let car = selected, car.controlID == expectedVehicleID else { return }
         do { try ControlLibrary.validate(control, vehicle: car) }
-        catch { alertMessage = ErrorFormatter.message(for: error); return }
+        catch {
+            let text = ErrorFormatter.message(for: error)
+            alertMessage = text
+            // 同时写入失败横幅，组合指令才能据此中止后续步骤。
+            banner = .failure("\(control.title)失败：\(text)")
+            return
+        }
         if let action = control.basicAction { await perform(action); return }
         guard !isDemo else { banner = .success("演示：已预览「\(control.title)」，未发送指令"); return }
         guard pendingTicket == nil, let service else { alertMessage = "请先处理上一条未确认指令。"; return }

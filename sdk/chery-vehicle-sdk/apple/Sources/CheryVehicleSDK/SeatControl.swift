@@ -21,7 +21,7 @@ enum SeatControl {
   }
   static func stsp(_ params:[String:JSON]) throws -> JSON {
     let heat=Set(heating.map{$0.0}), vent=Set(ventilation.map{$0.0})
-    guard Set(params.keys).isSubset(of:heat.union(vent)), !(params.keys.contains(where:heat.contains) && params.keys.contains(where:vent.contains)) else {throw CheryError.unsupported}
+    guard Set(params.keys).isSubset(of:heat.union(vent).union(["times"])), !(params.keys.contains(where:heat.contains) && params.keys.contains(where:vent.contains)) else {throw CheryError.unsupported}
     try validate(params)
     let isHeat=params.keys.contains(where:heat.contains)
     var command:[String:JSON] = ["code":.string(isHeat ? "SEAT_HEATING":"SEAT_VEN"),"value":.number(1)]

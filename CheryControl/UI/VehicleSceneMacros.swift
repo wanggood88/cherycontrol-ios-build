@@ -160,9 +160,18 @@ final class VehicleMacroStore: ObservableObject {
         guard runningMacroID == nil, !model.isBusy, model.pendingTicket == nil, let car = model.selected else { return }
         let steps = macro.steps.filter { step in
             // Skip engine steps automatically on pure-EV cars
-            !(car.isPureElectric && (step.kind == .engineStart || step.kind == .engineStop))
+            if car.isPureElectric && (step.kind == .engineStart || step.kind == .engineStop) { return false }
+            // Skip steps unsupported by the current service channel instead of aborting the whole macro.
+            switch step.kind {
+            case .seatHeat, .seatVent: return ControlLibrary.allows("seat", vehicle: car)
+            case .defrost: return ControlLibrary.allows("front_windshield", vehicle: car)
+            default: return true
+            }
         }
-        guard !steps.isEmpty else { return }
+        guard !steps.isEmpty else {
+            model.alertMessage = "当前车辆服务通道不支持「\(macro.name)」中的任何步骤。"
+            return
+        }
 
         runningMacroID = macro.id
         runningTask = Task {
@@ -212,10 +221,14 @@ final class VehicleMacroStore: ObservableObject {
         case .findCar: await model.perform(.findCar)
         case .tailgateOpen: await model.perform(.tailgateOpen)
         case .seatHeat:
-            let ctrl = ConfiguredControl(title: "座椅加热", action: "seat", parameters: ["seatHeatType": .string("1"), "times": .number(10)])
+            var params: [String: JSON] = ["mSeatHeating": .string("1")]
+            if !car.isSTSP { params["times"] = .number(10) }
+            let ctrl = ConfiguredControl(title: "座椅加热", action: "seat", parameters: params)
             await model.performConfigured(ctrl, expectedVehicleID: car.controlID)
         case .seatVent:
-            let ctrl = ConfiguredControl(title: "座椅通风", action: "seat", parameters: ["seatVentilationType": .string("1"), "times": .number(10)])
+            var params: [String: JSON] = ["mSeatAiry": .string("1")]
+            if !car.isSTSP { params["times"] = .number(10) }
+            let ctrl = ConfiguredControl(title: "座椅通风", action: "seat", parameters: params)
             await model.performConfigured(ctrl, expectedVehicleID: car.controlID)
         case .defrost:
             let ctrl = ConfiguredControl(title: "前挡除霜", action: "front_windshield", parameters: ["frontWindshieldHeat": .string("1"), "times": .number(10)])

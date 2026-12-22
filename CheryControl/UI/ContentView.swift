@@ -569,6 +569,7 @@ struct GarageView: View {
     @State private var showTripHistory = false
     @State private var moduleOrder: [HomeModule] = HomeModuleOrderStore.load()
     @State private var draggingModule: HomeModule?
+    @State private var moduleEditMode = false
     @AppStorage("chery.theftAlarmLastSet") private var theftAlarmLastSet = ""
     #if BLUETOOTH_KEYS_ENABLED
     @State private var showBluetoothKey = false
@@ -792,16 +793,54 @@ struct GarageView: View {
     private func reorderableModules(car: Vehicle, theme: StudioTheme, palette: HudPalette, compact: Bool) -> some View {
         VStack(spacing: compact ? 10 : 12) {
             ForEach(moduleOrder) { module in
-                homeModuleView(module, car: car, theme: theme, palette: palette, compact: compact)
-                    .onDrag {
-                        draggingModule = module
-                        return NSItemProvider(object: module.rawValue as NSString)
+                VStack(spacing: 6) {
+                    if moduleEditMode {
+                        moduleDragHandle(module, palette: palette)
                     }
-                    .onDrop(of: [UTType.text], delegate: HomeModuleDropDelegate(item: module, order: $moduleOrder, dragging: $draggingModule))
+                    homeModuleView(module, car: car, theme: theme, palette: palette, compact: compact)
+                }
+                .onDrop(of: [UTType.text], delegate: HomeModuleDropDelegate(item: module, order: $moduleOrder, dragging: $draggingModule))
             }
         }
         .animation(.snappy(duration: 0.25), value: moduleOrder)
+        .animation(.snappy(duration: 0.2), value: moduleEditMode)
         .onDrop(of: [UTType.text], delegate: HomeModuleEndDropDelegate(dragging: $draggingModule))
+    }
+
+    /// 排序模式下的拖动手柄。只有横条可拖动，模块里的车控按钮（长按启动发动机、长按解锁）不再被拖动手势抢占。
+    private func moduleDragHandle(_ module: HomeModule, palette: HudPalette) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 12, weight: .bold))
+            Text(module.title)
+                .font(.system(size: 11, weight: .semibold))
+            Spacer(minLength: 4)
+            Text("按住横条拖动")
+                .font(.system(size: 9.5, weight: .medium))
+                .foregroundStyle(palette.faint)
+            Image(systemName: "arrow.up.arrow.down")
+                .font(.system(size: 10, weight: .semibold))
+        }
+        .foregroundStyle(palette.accent)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(palette.accent.opacity(palette.isDark ? 0.14 : 0.10))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(palette.accent.opacity(0.35), lineWidth: 0.9)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .onDrag {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            draggingModule = module
+            return NSItemProvider(object: module.rawValue as NSString)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("拖动调整\(module.title)顺序")
+        .accessibilityHint("按住横条拖动")
     }
 
     private func emptyCockpit(palette: HudPalette) -> some View {
@@ -1228,13 +1267,30 @@ struct GarageView: View {
                     .foregroundStyle(palette.faint)
             }
             .padding(.horizontal, 2)
-            HStack(spacing: 5) {
-                Image(systemName: "hand.draw.fill")
-                Text("长按模块可拖动调整顺序")
+            Button {
+                withAnimation(.snappy(duration: 0.2)) {
+                    moduleEditMode.toggle()
+                    if !moduleEditMode { draggingModule = nil }
+                }
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: moduleEditMode ? "checkmark.circle.fill" : "hand.draw.fill")
+                    Text(moduleEditMode ? "完成排序 · 按住模块上方横条拖动" : "调整模块顺序")
+                }
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(moduleEditMode ? palette.accent : palette.faint)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(
+                    Capsule().fill(moduleEditMode ? palette.accent.opacity(palette.isDark ? 0.14 : 0.10) : Color.clear)
+                )
+                .overlay(
+                    Capsule().strokeBorder(moduleEditMode ? palette.accent.opacity(0.4) : palette.stroke.opacity(0.7), lineWidth: 0.8)
+                )
             }
-            .font(.system(size: 9, weight: .medium))
-            .foregroundStyle(palette.faint)
-            .frame(maxWidth: .infinity, alignment: .center)
+            .buttonStyle(StudioPressStyle())
+            .accessibilityLabel(moduleEditMode ? "完成模块排序" : "调整模块顺序")
         }
     }
 
@@ -1786,24 +1842,24 @@ struct VehicleTabView: View {
                             LazyVGrid(columns: twoColumns, spacing: 12) {
                                 StudioFeatureTile(
                                     title: "座椅加热",
-                                    subtitle: "主驾 · 10 分钟",
+                                    subtitle: car.isSTSP ? "主驾 · 低档" : "主驾 · 10 分钟",
                                     icon: "flame.fill",
                                     tint: theme.statusWarn,
                                     theme: theme,
                                     disabled: model.isBusy
                                 ) {
-                                    send(title: "座椅加热", action: "seat", params: ["seatHeatType": .string("1"), "times": .number(10)], for: car)
+                                    send(title: "座椅加热", action: "seat", params: seatQuickParams(for: car, heated: true), for: car)
                                 }
 
                                 StudioFeatureTile(
                                     title: "座椅通风",
-                                    subtitle: "主驾 · 10 分钟",
+                                    subtitle: car.isSTSP ? "主驾 · 低档" : "主驾 · 10 分钟",
                                     icon: "snowflake",
                                     tint: theme.accent,
                                     theme: theme,
                                     disabled: model.isBusy
                                 ) {
-                                    send(title: "座椅通风", action: "seat", params: ["seatVentilationType": .string("1"), "times": .number(10)], for: car)
+                                    send(title: "座椅通风", action: "seat", params: seatQuickParams(for: car, heated: false), for: car)
                                 }
 
                                 StudioFeatureTile(
@@ -1968,6 +2024,14 @@ struct VehicleTabView: View {
                 MacroEditorSheet(existing: macro)
             }
         }
+    }
+
+    /// 座椅快捷参数：主驾低档。STSP 不支持时长参数，仅 NTSP/DTSP 附带 10 分钟。
+    private func seatQuickParams(for car: Vehicle, heated: Bool) -> [String: JSON] {
+        let key = heated ? "mSeatHeating" : "mSeatAiry"
+        var params: [String: JSON] = [key: .string("1")]
+        if !car.isSTSP { params["times"] = .number(10) }
+        return params
     }
 
     private func send(title: String, action: String, params: [String: JSON], for car: Vehicle) {
