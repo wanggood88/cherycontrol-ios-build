@@ -36,7 +36,7 @@ struct HudSafetyPanel: View {
     }
 
     /// 天窗状态由 `VehicleSnapshot.sunroof` 统一解析：`sunroofOperateState` 与 `sunroofState` 编码不同，
-    /// 同时上报且冲突时以操作状态为准，避免刷新时在开/关之间跳变或直接显示「未上报」。
+    /// 分别按各自枚举解析并交叉校验，位置状态 `sunroofState` 优先。
     private var sunroof: SunroofReading { snapshot.sunroof }
 
     private var sunroofValue: String {
@@ -116,7 +116,7 @@ struct HudSafetyPanel: View {
         if snapshot.sunroofConflict {
             let operate = snapshot.sunroofOperateRaw.isEmpty ? "—" : snapshot.sunroofOperateRaw
             let state = snapshot.sunroofStateRaw.isEmpty ? "—" : snapshot.sunroofStateRaw
-            Text("天窗原始上报：operate \(operate) · state \(state)，已按操作状态显示。")
+            Text("天窗原始上报：operate \(operate) · state \(state)，已按天窗状态显示。")
                 .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(palette.faint)
                 .frame(maxWidth: .infinity, alignment: .leading)

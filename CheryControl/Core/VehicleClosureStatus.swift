@@ -2,9 +2,11 @@ import Foundation
 import CheryVehicleSDK
 
 /// 天窗开闭状态。
-/// 云端车况同时可能返回 `sunroofState`（天窗状态）与 `sunroofOperateState`（操作状态），
-/// 两者编码不同（例如 `sunroofState=11` 表示翘起，而 `sunroofOperateState=2` 才表示完全打开），
-/// 必须分别解析并交叉校验，不能按同一套 0/1 规则读取，否则会出现刷新一次开、一次关的跳变。
+/// 云端车况同时可能返回 `sunroofState`（当前位置状态）与 `sunroofOperateState`（操作状态），
+/// 两者编码完全不同（取自官方 App / 哈基瑞反编译 `bt3.i`）：
+/// - `sunroofOperateState`：`1`=已翘起、`2`=已关闭、`6`/`7`=已完全开启
+/// - `sunroofState`：`1`=已关闭、`9`/`11`=已完全开启、`12`=已翘起
+/// 车辆实际关闭时通常上报 operate=2、state=1，两者都表示已关闭。
 public enum SunroofReading: Equatable, Sendable {
     case closed
     case open
@@ -22,8 +24,8 @@ public enum SunroofReading: Equatable, Sendable {
         }
     }
 
-    /// 解析诊断：`sunroofOperateState` 与 `sunroofState` 同时存在且结论不一致时，
-    /// 以操作状态（operate）为准，避免刷新时在开/关之间跳变或直接变成「未上报」。
+    /// 解析诊断：两字段分别按各自编码解析；同时存在且结论不一致时，以位置状态
+    /// `sunroofState`（车辆当前实际位置）为准，并在 `conflict` 中标记便于排查。
     public struct ParseResult: Equatable, Sendable {
         public let reading: SunroofReading
         public let conflict: Bool
@@ -40,30 +42,32 @@ public enum SunroofReading: Equatable, Sendable {
         let fromState = decodeState(stateRaw)
         switch (fromOperate, fromState) {
         case let (a?, b?):
-            return ParseResult(reading: a, conflict: a != b, operateRaw: operateRaw, stateRaw: stateRaw)
-        case let (a?, nil):
-            return ParseResult(reading: a, conflict: false, operateRaw: operateRaw, stateRaw: stateRaw)
+            return ParseResult(reading: b, conflict: a != b, operateRaw: operateRaw, stateRaw: stateRaw)
         case let (nil, b?):
             return ParseResult(reading: b, conflict: false, operateRaw: operateRaw, stateRaw: stateRaw)
+        case let (a?, nil):
+            return ParseResult(reading: a, conflict: false, operateRaw: operateRaw, stateRaw: stateRaw)
         default:
             return ParseResult(reading: .unknown, conflict: false, operateRaw: operateRaw, stateRaw: stateRaw)
         }
     }
 
+    /// `sunroofOperateState` 操作状态：1=翘起、2=关闭、6/7=全开。
     private static func decodeOperate(_ raw: String) -> SunroofReading? {
         switch normalize(raw) {
-        case "1": return .closed
-        case "2": return .open
-        case "6", "7": return .tilted
+        case "1": return .tilted
+        case "2": return .closed
+        case "6", "7": return .open
         default: return nil
         }
     }
 
+    /// `sunroofState` 位置状态：1=关闭、9/11=全开、12=翘起。
     private static func decodeState(_ raw: String) -> SunroofReading? {
         switch normalize(raw) {
         case "1": return .closed
-        case "2": return .open
-        case "9", "11", "12": return .tilted
+        case "9", "11": return .open
+        case "12": return .tilted
         default: return nil
         }
     }
