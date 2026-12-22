@@ -1777,6 +1777,20 @@ struct VehicleTabView: View {
 
                                 Divider().overlay(theme.divider).padding(.leading, 58)
 
+                                NavigationLink {
+                                    CloudCapabilityView(car: car)
+                                } label: {
+                                    StudioNavRow(
+                                        icon: "cloud.fill",
+                                        iconBg: theme.accent,
+                                        title: "云端能力探测",
+                                        subtitle: "拉取云端权限与数据，查看当前车辆支持的功能",
+                                        theme: theme
+                                    )
+                                }
+
+                                Divider().overlay(theme.divider).padding(.leading, 58)
+
                                 if car.isQQ {
                                     NavigationLink {
                                         QQChargingView(car: car)

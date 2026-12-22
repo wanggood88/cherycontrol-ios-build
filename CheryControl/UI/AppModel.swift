@@ -44,6 +44,7 @@ final class AppModel: ObservableObject {
     @Published var airMinutes = 10
     @Published var activeAction: VehicleAction?
     @Published var banner: CommandBannerState = .idle
+    @Published private(set) var cloudProbeProgress: String?
     @Published var alertMessage: String?
     @Published private(set) var pendingTicket: CommandTicket?
     @Published var confirmAllActions: Bool {
@@ -668,6 +669,71 @@ final class AppModel: ObservableObject {
         DiagnosticLog.shared.record("user.vehicle_data", ["kind": key, "vin": car.vin, "parameters": parameters])
         do { return try await service.readData(key, parameters: parameters, vin: car.vin) }
         catch { _ = await handleSessionExpiry(error); throw error }
+    }
+
+    /// 云端能力探测：读取权限清单并逐个拉取数据接口，只读、不发送车辆控制。
+    func probeCloudCapabilities(for car: Vehicle) async throws -> CloudCapabilityReport {
+        guard loggedIn, !isDemo else { throw VehicleShortcutError("请先登录真实车辆账号；演示模式无法访问云端。") }
+        guard let service else { throw CheryError.unsupported }
+        // 等待正在进行的刷新释放服务端操作队列。
+        for _ in 0..<24 where isBusy {
+            try? await Task.sleep(for: .milliseconds(250))
+            if Task.isCancelled { throw CancellationError() }
+        }
+        guard !isBusy else { throw VehicleShortcutError("车辆正在刷新，请稍后再试。") }
+        guard selected?.controlID == car.controlID else { throw VehicleShortcutError("请先切换到该车辆后再拉取。") }
+        isBusy = true
+        defer { cloudProbeProgress = nil; isBusy = false }
+
+        let keys = VehicleDataLibrary.keys(for: car)
+        let identity = provider.rawValue + ":" + car.controlID
+        var permissionsJSON: JSON?
+        var permissionsError: String?
+
+        if keys.contains("permissions") {
+            cloudProbeProgress = "正在读取车辆权限清单…"
+            do {
+                let body = try await service.readData("permissions", parameters: [:], vin: car.vin)
+                permissionsJSON = body
+                vehiclePermissions[identity] = VehiclePermissionProfile(body: body, vehicle: car)
+            } catch let error as CheryError {
+                if case .unsupported = error {
+                    permissionsError = "当前通道不提供权限清单"
+                } else {
+                    if await handleSessionExpiry(error) { throw SessionExpiredError(credentialsCleared: true) }
+                    permissionsError = ErrorFormatter.message(for: error)
+                }
+            } catch {
+                if await handleSessionExpiry(error) { throw SessionExpiredError(credentialsCleared: true) }
+                permissionsError = ErrorFormatter.message(for: error)
+            }
+        }
+        if Task.isCancelled { throw CancellationError() }
+
+        var fetches: [String: CloudDataFetch] = [:]
+        for key in keys where key != "state" && key != "permissions" {
+            cloudProbeProgress = "正在拉取「\(VehicleDataLibrary.titles[key] ?? key)」…"
+            if Task.isCancelled { throw CancellationError() }
+            do {
+                let value = try await service.readData(key, parameters: [:], vin: car.vin)
+                fetches[key] = CloudDataFetch(value: value)
+            } catch let error as CheryError {
+                if case .unsupported = error {
+                    fetches[key] = CloudDataFetch(unsupported: true)
+                } else {
+                    if await handleSessionExpiry(error) { throw SessionExpiredError(credentialsCleared: true) }
+                    fetches[key] = CloudDataFetch(message: ErrorFormatter.message(for: error))
+                }
+            } catch {
+                if await handleSessionExpiry(error) { throw SessionExpiredError(credentialsCleared: true) }
+                fetches[key] = CloudDataFetch(message: ErrorFormatter.message(for: error))
+            }
+        }
+        if Task.isCancelled { throw CancellationError() }
+        DiagnosticLog.shared.record("user.cloud_capability_probe", ["vin": car.vin, "data_keys": keys.count])
+        return CloudCapabilityBuilder.build(car: car, keys: keys,
+                                            permissions: permissionsJSON, permissionsError: permissionsError,
+                                            fetches: fetches)
     }
 
     /// 历史行程查询：record=日期索引（NTSP/智云），day=单日行程，last/detail=最近一次行程回退。
