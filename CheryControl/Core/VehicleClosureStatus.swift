@@ -1,9 +1,58 @@
 import Foundation
 import CheryVehicleSDK
 
+/// 天窗开闭状态。
+/// 云端车况同时可能返回 `sunroofState`（天窗状态）与 `sunroofOperateState`（操作状态），
+/// 两者编码不同（例如 `sunroofState=11` 表示翘起，而 `sunroofOperateState=2` 才表示完全打开），
+/// 必须分别解析并交叉校验，不能按同一套 0/1 规则读取，否则会出现刷新一次开、一次关的跳变。
+public enum SunroofReading: Equatable, Sendable {
+    case closed
+    case open
+    case tilted
+    case unknown
+
+    public var isOpen: Bool { self == .open || self == .tilted }
+
+    public var label: String {
+        switch self {
+        case .closed: return "已关闭"
+        case .open: return "已完全开启"
+        case .tilted: return "已翘起"
+        case .unknown: return "状态待确认"
+        }
+    }
+
+    public static func from(_ json: JSON) -> SunroofReading {
+        let operate = json["sunroofOperateState"].text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let state = json["sunroofState"].text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fromOperate: SunroofReading? = {
+            switch operate {
+            case "1": return .closed
+            case "2": return .open
+            case "6", "7": return .tilted
+            default: return nil
+            }
+        }()
+        let fromState: SunroofReading? = {
+            switch state {
+            case "1": return .closed
+            case "2": return .open
+            case "9", "11", "12": return .tilted
+            default: return nil
+            }
+        }()
+        switch (fromOperate, fromState) {
+        case let (a?, b?): return a == b ? a : .unknown
+        case let (a?, nil): return a
+        case let (nil, b?): return b
+        default: return .unknown
+        }
+    }
+}
+
 public struct VehicleClosureReading: Equatable, Sendable, Identifiable {
     public enum State: String, Sendable { case closed, notClosed, unknown }
-    public enum Kind: String, Sendable { case window, door, trunk }
+    public enum Kind: String, Sendable { case window, door, trunk, sunroof }
     public let id: String
     public let title: String
     public let kind: Kind
@@ -74,6 +123,7 @@ public struct VehicleClosureStatus: Equatable, Sendable {
     public var hasUnknown: Bool { readings.isEmpty || readings.contains { $0.state == .unknown } }
     public var title: String {
         let kinds = Set(readings.filter { $0.state == .notClosed }.map { $0.kind.rawValue })
+        if kinds == [VehicleClosureReading.Kind.sunroof.rawValue] { return "天窗未关" }
         if kinds == [VehicleClosureReading.Kind.window.rawValue] { return "车窗未关" }
         if kinds == [VehicleClosureReading.Kind.trunk.rawValue] { return "尾箱未关" }
         if kinds == [VehicleClosureReading.Kind.door.rawValue] { return "车门未关" }
@@ -82,16 +132,26 @@ public struct VehicleClosureStatus: Equatable, Sendable {
         if unknownKinds == [VehicleClosureReading.Kind.window.rawValue] { return "车窗状态待确认" }
         if unknownKinds == [VehicleClosureReading.Kind.door.rawValue] { return "车门状态待确认" }
         if unknownKinds == [VehicleClosureReading.Kind.trunk.rawValue] { return "尾箱状态待确认" }
+        if unknownKinds == [VehicleClosureReading.Kind.sunroof.rawValue] { return "天窗状态待确认" }
         return hasUnknown ? "门窗状态待确认" : "门窗已关"
     }
     public init(snapshot: VehicleSnapshot) {
-        if !snapshot.closureReadings.isEmpty { readings = snapshot.closureReadings; return }
-        let windows = snapshot.windowState
-        let state: VehicleClosureReading.State = windows == "已关闭" ? .closed : ["已打开", "未关闭", "部分开启", "通风中"].contains(windows ?? "") ? .notClosed : .unknown
-        readings = [
-            .init(id: "windows", title: "车窗", kind: .window, state: state),
-            .init(id: "doors", title: "车门", kind: .door, state: .unknown),
-            .init(id: "trunk", title: "尾箱", kind: .trunk, state: .unknown)
-        ]
+        var list: [VehicleClosureReading]
+        if !snapshot.closureReadings.isEmpty {
+            list = snapshot.closureReadings
+        } else {
+            let windows = snapshot.windowState
+            let state: VehicleClosureReading.State = windows == "已关闭" ? .closed : ["已打开", "未关闭", "部分开启", "通风中"].contains(windows ?? "") ? .notClosed : .unknown
+            list = [
+                .init(id: "windows", title: "车窗", kind: .window, state: state),
+                .init(id: "doors", title: "车门", kind: .door, state: .unknown),
+                .init(id: "trunk", title: "尾箱", kind: .trunk, state: .unknown)
+            ]
+        }
+        if !list.contains(where: { $0.kind == .sunroof }), snapshot.sunroof != .unknown {
+            list.append(.init(id: "sunroof", title: "天窗", kind: .sunroof,
+                              state: snapshot.sunroof.isOpen ? .notClosed : .closed))
+        }
+        readings = list
     }
 }

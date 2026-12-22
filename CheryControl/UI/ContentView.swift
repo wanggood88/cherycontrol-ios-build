@@ -1375,16 +1375,19 @@ struct GarageView: View {
 
     private func safetyPanel(car: Vehicle, palette: HudPalette) -> some View {
         let canCloseTailgate = model.permissions(for: car).allows("basic:tailgateClose", vehicle: car)
+        let canCloseSunroof = model.permissions(for: car).allows("sunroof", vehicle: car)
         let supportsTheft = ControlLibrary.allows("theft_remind", vehicle: car)
         return HudSafetyPanel(
             snapshot: model.snapshot,
             palette: palette,
             canCloseTailgate: canCloseTailgate,
+            canCloseSunroof: canCloseSunroof,
             isBusy: model.isBusy,
             theftAlarmLastSet: theftAlarmLastSet,
             supportsTheftRemind: supportsTheft,
             onLock: { trigger(.lock) },
             onCloseWindows: { trigger(.windowClose) },
+            onCloseSunroof: { sendSunroof("0", title: "关闭天窗", car: car) },
             onTailgate: { trigger(.tailgateClose) },
             onTheftToggle: { on in
                 let value = on ? "1" : "0"

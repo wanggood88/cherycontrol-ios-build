@@ -28,6 +28,7 @@ enum DTSP {
     case "engine", "engine_start", "engine_stop": family = "engine"
     case "window", "window_open", "window_close", "window_vent": family = "window"
     case "tailgate", "tailgate_open", "tailgate_close": family = "tailgate"
+    case "sunroof": family = "sunroof"
     case "find_car", "air": family = action
     default: throw CheryError.unsupported
     }
@@ -38,6 +39,16 @@ enum DTSP {
     case "lock": endpoint = "doorState"; names = ["lockType": "doorState"]
     case "engine": endpoint = "engineState"; names = ["controlType": "engineState", "times": "engineTime"]
     case "tailgate": endpoint = "liftgateOperateState"; names = ["controlType": "liftgateOperateState"]
+    case "sunroof":
+      // DTSP: controlType "0" 关闭 / "1" 打开 / "2" 翘起(通风)，与 NTSP 天窗枚举一致。
+      // 实测请求体字段为 sunroofType、sunroofOperateState，另带固定 sunroofState=11。
+      guard Set(params.keys).isSubset(of: ["skylightType", "controlType"]),
+            let mode = params["controlType"]?.text, ["0", "1", "2"].contains(mode) else { throw CheryError.invalidInput }
+      let roofType = params["skylightType"]?.text ?? "0"
+      return ("/cheryAppControl/vehicleRemoteControl/vehicleCommand/sunroofOperateState",
+              ["sunroofType": .string(["0", "1"].contains(roofType) ? roofType : "0"),
+               "sunroofOperateState": .string(mode),
+               "sunroofState": .string("11")])
     case "window":
       guard Set(params.keys) == ["controlType"], let mode = ["0":"0", "1":"3", "2":"1", "3":"2"][params["controlType"]?.text ?? ""] else { throw CheryError.unsupported }
       return ("/cheryAppControl/vehicleRemoteControl/vehicleCommand/windowState", ["windowState": .string(mode)])

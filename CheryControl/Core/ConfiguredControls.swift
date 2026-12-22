@@ -44,7 +44,7 @@ public struct ConfiguredControl: Codable, Identifiable, Equatable, Sendable {
 
 public enum ControlLibrary {
     public static let stspActions: Set<String> = ["lock", "engine", "window", "tailgate", "air", "find_car", "sunroof", "charge_start_stop_control", "steering_wheel_control", "seat"]
-    public static let dtspActions: Set<String> = ["lock", "engine", "window", "tailgate", "find_car", "air", "seat"]
+    public static let dtspActions: Set<String> = ["lock", "engine", "window", "tailgate", "find_car", "air", "seat", "sunroof"]
     public static func stspFields(for action: String) -> Set<String> {
         if action == "seat" { return ControlParameterOptions.seatKeys(platform: "2") }
         return ["lock": ["lockType"], "engine": ["controlType"], "window": ["controlType"],
