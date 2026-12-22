@@ -508,6 +508,15 @@ public actor CheryClient {
     ]
   }
 
+  /// 供 App 内嵌官方 H5（创作者中心等）使用的奇瑞汽车 App access_token。
+  /// 仅奇瑞汽车 App 登录通道可用；App 令牌过期时会先尝试刷新。
+  public func appWebAccessToken() async throws -> String {
+    try begin()
+    defer { active = false }
+    guard loginChannel == .app else { throw CheryError.unsupported }
+    return try await freshAppToken()
+  }
+
   /// 奇瑞汽车 App 当前账号资料（昵称、积分余额等，data.pointAccount.payableBalance）。
   public func accountDetails() async throws -> JSON {
     try begin()

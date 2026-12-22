@@ -589,6 +589,52 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: - 创作者中心（奇瑞汽车 App 官方 H5）
+
+    /// 登录真实账号后显示创作者中心入口卡片（不可用通道也会说明原因）。
+    var showsCreatorCenterCard: Bool { loggedIn && !isDemo }
+
+    var supportsCreatorCenter: Bool {
+        provider == .chery && loggedIn && !isDemo && !UserDefaults.standard.bool(forKey: "chery.miniProgramLogin")
+    }
+
+    /// 创作者中心入口不可用时的说明；nil 表示可用。
+    var creatorCenterUnavailableReason: String? {
+        guard loggedIn, !isDemo else { return "请先登录奇瑞汽车 App 账号" }
+        if provider != .chery {
+            return "创作者中心仅支持「奇瑞汽车」App 账号，当前为「\(provider.title)」通道。可切换到奇瑞汽车通道并重新登录后使用。"
+        }
+        if UserDefaults.standard.bool(forKey: "chery.miniProgramLogin") {
+            return "当前为小程序登录通道，创作者中心需要使用奇瑞汽车 App 账号登录通道。"
+        }
+        return nil
+    }
+
+    /// 读取供官方 H5 页面使用的 access_token；遇到车控操作占用时短暂排队重试。
+    func creatorCenterAccessToken() async throws -> String {
+        guard supportsCreatorCenter, let service else {
+            throw VehicleShortcutError(creatorCenterUnavailableReason ?? "请先登录奇瑞汽车 App 账号。")
+        }
+        var lastBusy: Error?
+        for _ in 0..<16 {
+            do {
+                return try await service.appWebAccessToken()
+            } catch let error as CheryError {
+                if case .busy = error {
+                    lastBusy = error
+                    try? await Task.sleep(for: .milliseconds(250))
+                    continue
+                }
+                if await handleSessionExpiry(error) { throw VehicleShortcutError("登录已过期，请重新登录。") }
+                throw VehicleShortcutError(ErrorFormatter.message(for: error))
+            } catch {
+                throw VehicleShortcutError(ErrorFormatter.message(for: error))
+            }
+        }
+        _ = lastBusy
+        throw VehicleShortcutError("App 正在处理其他操作，请稍后再试。")
+    }
+
     /// 从云端拉取奇瑞汽车 App 的保养履历（维保结算记录）。
     func loadCloudMaintenance(for car: Vehicle) async throws -> (records: [MaintenanceRecord], total: Int) {
         guard let service else { throw VehicleShortcutError("请先登录奇瑞汽车账号。") }

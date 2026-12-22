@@ -1941,6 +1941,8 @@ struct ProfileTabView: View {
     @State private var editingNickname = false
     @State private var nicknameDraft = ""
     @State private var showCarModelGallery = false
+    @State private var showCreatorCenter = false
+    @State private var creatorCenterNotice: String?
 
     private func skinCard(_ skin: AppSkin, theme: StudioTheme) -> some View {
         let selected = skinStore.current == skin
@@ -2133,6 +2135,36 @@ struct ProfileTabView: View {
                             }
                             .padding(16)
                             .glassCard(theme, radius: 24)
+                        }
+
+                        // 创作者中心（奇瑞汽车 App 官方 H5）
+                        if model.showsCreatorCenterCard {
+                            Button {
+                                if model.supportsCreatorCenter {
+                                    showCreatorCenter = true
+                                } else {
+                                    creatorCenterNotice = model.creatorCenterUnavailableReason
+                                }
+                            } label: {
+                                HStack(spacing: 12) {
+                                    GlassIconTile(icon: "pencil.and.outline", tint: theme.accent, theme: theme, size: 42)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("创作者中心")
+                                            .font(.system(size: 16, weight: .semibold))
+                                            .foregroundStyle(theme.primaryText)
+                                        Text(model.supportsCreatorCenter ? "创作收益 · 创作活动 · 数据中心 · 创作学堂" : "奇瑞汽车 App 账号专享")
+                                            .font(.caption2)
+                                            .foregroundStyle(theme.secondaryText)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(theme.secondaryText)
+                                }
+                                .padding(16)
+                                .glassCard(theme, radius: 24)
+                            }
+                            .buttonStyle(.plain)
                         }
 
                         // 3D Model Showcase Card（按车型匹配云端车模与车漆 + 离线内置模型）
@@ -2473,6 +2505,17 @@ struct ProfileTabView: View {
                     vehicleNames: galleryVehicleNames,
                     vehicleKey: model.selected?.vin ?? "default"
                 )
+            }
+            .navigationDestination(isPresented: $showCreatorCenter) {
+                CreatorCenterView()
+            }
+            .alert("创作者中心", isPresented: Binding(
+                get: { creatorCenterNotice != nil },
+                set: { if !$0 { creatorCenterNotice = nil } }
+            )) {
+                Button("好", role: .cancel) { creatorCenterNotice = nil }
+            } message: {
+                Text(creatorCenterNotice ?? "")
             }
             .task { await model.loadCheckinProfile() }
         }
