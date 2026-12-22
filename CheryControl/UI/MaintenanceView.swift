@@ -81,7 +81,7 @@ struct MaintenanceView: View {
         loaded = true
         let saved = store.load(vin: car.vin)
         if saved.isEmpty && model.isDemo {
-            records = MaintenanceRecord.demoRecords()
+            records = MaintenanceStore.demoRecords()
         } else {
             records = saved
         }
