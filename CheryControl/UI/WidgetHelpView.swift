@@ -10,6 +10,7 @@ struct WidgetHelpView: View {
     @State private var requestingNotifications = false
     @State private var message = ""
     @State private var autoRequested = false
+    @State private var diagnostics: WidgetExtensionDiagnostics?
     @Environment(\.scenePhase) private var scenePhase
 
     private var currentVIN: String {
@@ -89,6 +90,40 @@ struct WidgetHelpView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
+            Section("签名自检") {
+                if let d = diagnostics {
+                    LabeledContent("主 App 签名", value: d.appSigned ? "有效" : "无效")
+                    LabeledContent("扩展是否存在", value: d.appexPresent ? "是" : "否")
+                    LabeledContent("扩展签名", value: d.appexSigned && d.appexExecutableSigned ? "有效" : "无效或缺失")
+                    LabeledContent("主 App 标识") {
+                        Text(d.appIdentifier ?? "无")
+                            .font(.caption2.monospaced())
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    LabeledContent("扩展标识") {
+                        Text(d.appexIdentifier ?? "无")
+                            .font(.caption2.monospaced())
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    LabeledContent("扩展 Bundle ID", value: d.appexBundleID ?? "无")
+                    ForEach(d.issues, id: \.self) { issue in
+                        Text("• \(issue)").font(.caption).foregroundStyle(.orange)
+                    }
+                    Text(d.verdict).font(.caption).foregroundStyle(d.isHealthy ? .secondary : .orange)
+                    Button("复制自检结果") {
+                        UIPasteboard.general.string = d.reportText
+                        message = "已复制签名自检结果。"
+                    }
+                    Button("重新检测") {
+                        diagnostics = WidgetExtensionDiagnostics.current()
+                    }
+                } else {
+                    Text("正在检测组件签名…").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+
             Section("说明") {
                 Text("当前版本组件无需 App Group，也不读取共享文件；组件配置里的 VIN、名称与按钮会随每个组件单独保存。")
                     .font(.caption).foregroundStyle(.secondary)
@@ -101,6 +136,7 @@ struct WidgetHelpView: View {
         .navigationTitle("桌面小组件")
         .navigationBarTitleDisplayMode(.inline)
         .task {
+            diagnostics = WidgetExtensionDiagnostics.current()
             notificationStatus = await WidgetFeedback.shared.authorizationText()
             if !autoRequested, notificationStatus == "尚未开启" {
                 autoRequested = true
