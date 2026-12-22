@@ -115,7 +115,7 @@ struct WidgetHelpView: View {
                         ForEach(d.issues, id: \.self) { issue in
                             Text("• \(issue)").font(.caption).foregroundStyle(.orange)
                         }
-                        Text(d.verdict).font(.caption).foregroundStyle(d.isHealthy ? .secondary : .orange)
+                        Text(d.verdict).font(.caption).foregroundStyle(d.isHealthy ? Color.secondary : Color.orange)
                     }
                     Button("复制自检结果") {
                         UIPasteboard.general.string = d.reportText
