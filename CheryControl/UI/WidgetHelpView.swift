@@ -31,6 +31,18 @@ struct WidgetHelpView: View {
         model.provider == .chery || model.provider == .zhiyun
     }
 
+    private func diagnosticRow(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Text(value)
+                .font(.caption2.monospaced())
+                .lineLimit(2)
+                .multilineTextAlignment(.trailing)
+                .truncationMode(.middle)
+        }
+    }
+
     var body: some View {
         List {
             Section("添加与配置") {
@@ -92,27 +104,19 @@ struct WidgetHelpView: View {
 
             Section("签名自检") {
                 if let d = diagnostics {
-                    LabeledContent("主 App 签名", value: d.appSigned ? "存在" : "缺失")
-                    LabeledContent("扩展是否存在", value: d.appexPresent ? "是" : "否")
-                    LabeledContent("扩展签名", value: d.appexSigned ? "存在" : "缺失")
-                    LabeledContent("扩展描述文件", value: d.appexProfilePresent ? "已嵌入" : "缺失")
-                    LabeledContent("主 App 标识") {
-                        Text(d.appIdentifier ?? "无")
-                            .font(.caption2.monospaced())
-                            .lineLimit(1)
-                            .truncationMode(.middle)
+                    VStack(alignment: .leading, spacing: 6) {
+                        diagnosticRow("主 App 签名", d.appSigned ? "存在" : "缺失")
+                        diagnosticRow("扩展是否存在", d.appexPresent ? "是" : "否")
+                        diagnosticRow("扩展签名", d.appexSigned ? "存在" : "缺失")
+                        diagnosticRow("扩展描述文件", d.appexProfilePresent ? "已嵌入" : "缺失")
+                        diagnosticRow("主 App 标识", d.appIdentifier ?? "无")
+                        diagnosticRow("扩展标识", d.appexIdentifier ?? "无")
+                        diagnosticRow("扩展 Bundle ID", d.appexBundleID ?? "无")
+                        ForEach(d.issues, id: \.self) { issue in
+                            Text("• \(issue)").font(.caption).foregroundStyle(.orange)
+                        }
+                        Text(d.verdict).font(.caption).foregroundStyle(d.isHealthy ? .secondary : .orange)
                     }
-                    LabeledContent("扩展标识") {
-                        Text(d.appexIdentifier ?? "无")
-                            .font(.caption2.monospaced())
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                    LabeledContent("扩展 Bundle ID", value: d.appexBundleID ?? "无")
-                    ForEach(d.issues, id: \.self) { issue in
-                        Text("• \(issue)").font(.caption).foregroundStyle(.orange)
-                    }
-                    Text(d.verdict).font(.caption).foregroundStyle(d.isHealthy ? .secondary : .orange)
                     Button("复制自检结果") {
                         UIPasteboard.general.string = d.reportText
                         message = "已复制签名自检结果。"
