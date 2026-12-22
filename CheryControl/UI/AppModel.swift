@@ -589,6 +589,53 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// 从云端拉取奇瑞汽车 App 的保养履历（维保结算记录）。
+    func loadCloudMaintenance(for car: Vehicle) async throws -> (records: [MaintenanceRecord], total: Int) {
+        guard let service else { throw VehicleShortcutError("请先登录奇瑞汽车账号。") }
+        guard !isDemo else { throw VehicleShortcutError("演示模式不读取云端保养履历。") }
+        guard provider == .chery else { throw VehicleShortcutError("保养履历仅支持奇瑞汽车账号，当前为「\(provider.title)」通道。") }
+        guard !UserDefaults.standard.bool(forKey: "chery.miniProgramLogin") else {
+            throw VehicleShortcutError("当前为小程序登录通道，保养履历需要使用奇瑞汽车 App 账号登录。")
+        }
+        guard !isBusy else { throw VehicleShortcutError("App 正在处理其他操作，请稍后再试。") }
+        isBusy = true; defer { isBusy = false }
+        var collected: [MaintenanceRecord] = []
+        var seen = Set<String>()
+        var total = 0
+        do {
+            var pageNo = 1
+            while pageNo <= 20 {
+                let data = try await service.maintenanceHistory(pageNo: pageNo, pageSize: 10)
+                let page = CloudMaintenanceParser.parsePage(data, expectedVIN: car.vin)
+                total = max(total, page.total)
+                for record in page.records {
+                    let key = record.remoteID ?? record.id.uuidString
+                    if seen.insert(key).inserted { collected.append(record) }
+                }
+                if page.rawCount < 10 { break }
+                if page.total > 0 && pageNo * 10 >= page.total { break }
+                pageNo += 1
+            }
+            return (collected, max(total, collected.count))
+        } catch let error as CheryError {
+            switch error {
+            case .business(let reason):
+                throw VehicleShortcutError(reason.isEmpty ? "读取保养履历失败，请稍后重试。" : reason)
+            case .unsupported:
+                throw VehicleShortcutError("当前登录方式不支持读取保养履历，请使用奇瑞汽车 App 账号登录。")
+            case .transport:
+                throw VehicleShortcutError("网络连接失败，请检查网络后重试。")
+            case .protocolError:
+                throw VehicleShortcutError("云端返回的保养履历格式异常，请稍后重试。")
+            default:
+                throw VehicleShortcutError(ErrorFormatter.message(for: error))
+            }
+        } catch {
+            if await handleSessionExpiry(error) { throw VehicleShortcutError("登录已过期，请重新登录。") }
+            throw VehicleShortcutError(ErrorFormatter.message(for: error))
+        }
+    }
+
     private func resetCheckinState() {
         checkinPoints = nil; checkinDisplayName = nil; checkinMessage = nil; checkinSucceeded = false
     }

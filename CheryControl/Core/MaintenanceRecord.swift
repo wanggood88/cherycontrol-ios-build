@@ -11,6 +11,8 @@ public struct MaintenanceRecord: Codable, Identifiable, Equatable, Sendable {
     public var note: String
     public var nextDueDate: Date?
     public var nextDueKm: Int?
+    /// 云端保养履历的稳定标识（结算单号）；本机手动添加的记录为 nil。
+    public var remoteID: String?
 
     public init(
         id: UUID = UUID(),
@@ -21,7 +23,8 @@ public struct MaintenanceRecord: Codable, Identifiable, Equatable, Sendable {
         shop: String = "",
         note: String = "",
         nextDueDate: Date? = nil,
-        nextDueKm: Int? = nil
+        nextDueKm: Int? = nil,
+        remoteID: String? = nil
     ) {
         self.id = id
         self.date = date
@@ -32,7 +35,11 @@ public struct MaintenanceRecord: Codable, Identifiable, Equatable, Sendable {
         self.note = note
         self.nextDueDate = nextDueDate
         self.nextDueKm = nextDueKm
+        self.remoteID = remoteID
     }
+
+    /// 是否来自云端保养履历同步。
+    public var isFromCloud: Bool { remoteID != nil }
 
     public var itemsSummary: String {
         items.isEmpty ? "常规保养" : items.joined(separator: "、")
@@ -106,6 +113,29 @@ public struct MaintenanceStore {
         }
         save(records, vin: vin)
         return load(vin: vin)
+    }
+
+    /// 合并云端保养履历：按 remoteID 去重并更新，保留本机手动记录与原有 UUID。
+    @discardableResult
+    public func mergeCloud(_ incoming: [MaintenanceRecord], vin: String) -> (records: [MaintenanceRecord], added: Int, updated: Int) {
+        var records = load(vin: vin)
+        var added = 0, updated = 0
+        for item in incoming {
+            guard let remoteID = item.remoteID, !remoteID.isEmpty else { continue }
+            if let index = records.firstIndex(where: { $0.remoteID == remoteID }) {
+                var merged = item
+                merged.id = records[index].id
+                if records[index] != merged {
+                    records[index] = merged
+                    updated += 1
+                }
+            } else {
+                records.append(item)
+                added += 1
+            }
+        }
+        save(records, vin: vin)
+        return (load(vin: vin), added, updated)
     }
 
     @discardableResult

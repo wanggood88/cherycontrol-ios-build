@@ -224,6 +224,10 @@ public actor VehicleService {
         guard !qqMode else { throw CheryError.unsupported }
         return try await operation { try await client.dailySignIn() }
     }
+    public func maintenanceHistory(pageNo: Int = 1, pageSize: Int = 10) async throws -> JSON {
+        guard !qqMode else { throw CheryError.unsupported }
+        return try await operation { try await client.maintenanceHistory(pageNo: pageNo, pageSize: pageSize) }
+    }
     public func tripRecords(vin: String) async throws -> JSON {
         guard !qqMode else { throw CheryError.unsupported }
         return try await operation { try await client.tripRecords(vin: vin) }

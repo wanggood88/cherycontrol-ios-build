@@ -2415,20 +2415,6 @@ struct ProfileTabView: View {
                             Divider().overlay(theme.divider).padding(.leading, 58)
 
                             NavigationLink {
-                                AppUpdateView()
-                            } label: {
-                                StudioNavRow(
-                                    icon: "arrow.down.app.fill",
-                                    iconBg: theme.statusReady,
-                                    title: "检查更新",
-                                    subtitle: "查看版本与安装包校验",
-                                    theme: theme
-                                )
-                            }
-
-                            Divider().overlay(theme.divider).padding(.leading, 58)
-
-                            NavigationLink {
                                 HomeTopLayoutSettingsView()
                             } label: {
                                 StudioNavRow(

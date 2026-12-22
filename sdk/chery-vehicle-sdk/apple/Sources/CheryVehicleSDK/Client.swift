@@ -523,6 +523,31 @@ public actor CheryClient {
     return value["data"]
   }
 
+  /// 奇瑞汽车 App 保养履历（维保结算记录）分页。data 包含 total / data / empty。
+  /// 需要奇瑞汽车 App 账号（手机号 / 验证码）登录；小程序通道不支持。
+  public func maintenanceHistory(pageNo: Int = 1, pageSize: Int = 10) async throws -> JSON {
+    try begin()
+    defer { active = false }
+    guard loginChannel == .app else { throw CheryError.unsupported }
+    let page = max(1, pageNo), size = min(50, max(1, pageSize))
+    let token = try await freshAppToken()
+    let url = try consumerURL(
+      "/2c/chery/car-service/reservation/read/paging-settlement-record",
+      query: "access_token=\(token)&pageNo=\(page)&pageSize=\(size)")
+    var headers = consumerAppHeaders
+    headers["Authorization"] = "Bearer " + token
+    let value = try await http("GET", url, headers, nil)
+    if value["status"].text == "401" { throw CheryError.authentication }
+    guard value["status"].text == "200" else {
+      let errorCode = value["error"].text.trimmingCharacters(in: .whitespacesAndNewlines)
+      if errorCode == "user.not.bind.car" {
+        throw CheryError.business("当前账号未绑定车辆，保养履历需要车主账号。")
+      }
+      throw CheryError.business(consumerMessage(value))
+    }
+    return value["data"]
+  }
+
   /// 奇瑞汽车 App 每日签到（eventCode SJ10002）。返回原始响应，status == 200 视为成功。
   public func dailySignIn() async throws -> JSON {
     try begin()
