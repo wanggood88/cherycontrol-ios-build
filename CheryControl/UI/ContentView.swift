@@ -510,6 +510,7 @@ struct GarageView: View {
     @State private var closureOperation: String?
     @State private var showLocation = false
     @State private var showTripHistory = false
+    @AppStorage("chery.theftAlarmLastSet") private var theftAlarmLastSet = ""
     #if BLUETOOTH_KEYS_ENABLED
     @State private var showBluetoothKey = false
     #endif
@@ -673,6 +674,7 @@ struct GarageView: View {
                 hudStage(car: car, theme: theme, palette: palette, maxHeight: stageHeight, widthFill: 1.0, heightFill: 0.98)
                     .frame(height: stageHeight)
                 HudTyrePanel(tyres: model.snapshot.tyres, palette: palette)
+                safetyPanel(car: car, palette: palette)
                 hudControlDeck(car: car, theme: theme, palette: palette, compact: false)
                 hudMacrosRow(palette: palette)
                 hudFooter(palette: palette)
@@ -700,6 +702,7 @@ struct GarageView: View {
                         hudTelemetry(car: car, theme: theme, palette: palette)
                         hudNotices(car: car, theme: theme, palette: palette)
                         HudTyrePanel(tyres: model.snapshot.tyres, palette: palette)
+                        safetyPanel(car: car, palette: palette)
                         hudControlDeck(car: car, theme: theme, palette: palette, compact: true)
                         hudMacrosRow(palette: palette)
                         hudFooter(palette: palette)
@@ -1370,6 +1373,27 @@ struct GarageView: View {
         }
     }
 
+    private func safetyPanel(car: Vehicle, palette: HudPalette) -> some View {
+        let canCloseTailgate = model.permissions(for: car).allows("basic:tailgateClose", vehicle: car)
+        let supportsTheft = ControlLibrary.allows("theft_remind", vehicle: car)
+        return HudSafetyPanel(
+            snapshot: model.snapshot,
+            palette: palette,
+            canCloseTailgate: canCloseTailgate,
+            isBusy: model.isBusy,
+            theftAlarmLastSet: theftAlarmLastSet,
+            supportsTheftRemind: supportsTheft,
+            onLock: { trigger(.lock) },
+            onCloseWindows: { trigger(.windowClose) },
+            onTailgate: { trigger(.tailgateClose) },
+            onTheftToggle: { on in
+                let value = on ? "1" : "0"
+                theftAlarmLastSet = value
+                sendConfigured(title: "防盗提醒", action: "theft_remind", params: ["theftAlarmSwitch": .string(value)], for: car)
+            }
+        )
+    }
+
     private func sendConfigured(title: String, action: String, params: [String: JSON], for car: Vehicle) {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         let control = ConfiguredControl(title: title, action: action, parameters: params)
@@ -1733,6 +1757,20 @@ struct VehicleTabView: View {
                                         iconBg: theme.accent,
                                         title: "自定义爱车照片",
                                         subtitle: "从相册换车图（未选 3D 模型时显示）",
+                                        theme: theme
+                                    )
+                                }
+
+                                Divider().overlay(theme.divider).padding(.leading, 58)
+
+                                NavigationLink {
+                                    MaintenanceView(car: car)
+                                } label: {
+                                    StudioNavRow(
+                                        icon: "wrench.and.screwdriver.fill",
+                                        iconBg: theme.accent,
+                                        title: "保养记录",
+                                        subtitle: "记录保养项目、里程、花费与下次提醒",
                                         theme: theme
                                     )
                                 }
@@ -2305,6 +2343,20 @@ struct ProfileTabView: View {
 
                             Divider().overlay(theme.divider).padding(.leading, 58)
                             #endif
+
+                            NavigationLink {
+                                WidgetHelpView()
+                            } label: {
+                                StudioNavRow(
+                                    icon: "square.grid.2x2.fill",
+                                    iconBg: theme.accent,
+                                    title: "桌面小组件",
+                                    subtitle: "添加桌面车控组件、同步与签名检查",
+                                    theme: theme
+                                )
+                            }
+
+                            Divider().overlay(theme.divider).padding(.leading, 58)
 
                             NavigationLink {
                                 AppUpdateView()

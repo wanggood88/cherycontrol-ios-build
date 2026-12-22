@@ -64,7 +64,7 @@ jobs:
           s = open(p, encoding="utf-8").read()
           before = s
           s = s.replace(", C00000000000000000000039)", ")")
-          s = s.replace(" dependencies = (C00000000000000000000033);", "")
+          s = s.replace(" dependencies = (C00000000000000000000033, B00000000000000000000023);", " dependencies = (B00000000000000000000023);")
           assert s != before, "未匹配到 Watch 依赖，请检查 pbxproj 是否被改动"
           assert s.count("(") == s.count(")"), "括号不配对"
           open(p, "w", encoding="utf-8").write(s)
