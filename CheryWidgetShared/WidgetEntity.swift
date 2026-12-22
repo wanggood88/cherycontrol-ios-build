@@ -63,8 +63,8 @@ enum WidgetService: String, AppEnum {
     static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [.chery: "奇瑞汽车", .zhiyun: "智云互联"]
 }
 struct ConfigureStandaloneWidget: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource = "配置独立车控组件"
-    static var description = IntentDescription("不依赖 App Group。在 App 账号页复制完整 VIN，粘贴到这里。执行时会校验车辆是否属于当前登录账号。")
+    static var title: LocalizedStringResource = "配置奇瑞车控组件"
+    static var description = IntentDescription("不依赖 App Group。在 App 的桌面小组件页复制完整 VIN，粘贴到这里。执行时会校验车辆是否属于当前登录账号。")
     @Parameter(title: "车辆服务", default: .chery) var service: WidgetService
     @Parameter(title: "完整 VIN（17 位）", default: "") var vin: String
     @Parameter(title: "显示名称", default: "我的奇瑞") var name: String

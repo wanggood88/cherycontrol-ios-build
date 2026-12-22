@@ -104,14 +104,23 @@ struct ContentView: View {
         let theme = StudioTheme(scheme: colorScheme)
         Group {
             if model.loggedIn {
-                MainTabView()
+                if model.biometricLocked && model.biometricLoginEnabled && !model.isDemo {
+                    BiometricLockView()
+                } else {
+                    MainTabView()
+                }
             } else {
                 LoginView()
             }
         }
         .tint(theme.accent)
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.requestAutomaticRefresh() }
+            if phase == .background {
+                model.noteAppBackground()
+            } else if phase == .active {
+                model.noteAppForeground()
+                if !model.biometricLocked { model.requestAutomaticRefresh() }
+            }
         }
         .onReceive(quickActions.$pendingType) { type in
             guard type != nil, let entry = quickActions.take() else { return }
@@ -270,6 +279,10 @@ struct LoginView: View {
                             .padding(.horizontal, 4)
                     }
                     actions(theme: theme)
+                    Text("登录后可在「我的 → 偏好与工具」开启\(model.biometricName)登录。")
+                        .font(.caption2)
+                        .foregroundStyle(theme.secondaryText)
+                        .multilineTextAlignment(.center)
                     Text("非官方独立客户端 · 凭证安全保存在本机钥匙串。")
                         .font(.caption2)
                         .foregroundStyle(theme.tertiaryText)
@@ -2385,6 +2398,26 @@ struct ProfileTabView: View {
                             .padding(.horizontal, 16)
                             .padding(.vertical, 13)
 
+                            Divider().overlay(theme.divider).padding(.leading, 16)
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Toggle("\(model.biometricName)登录", isOn: Binding(
+                                    get: { model.biometricLoginEnabled },
+                                    set: { next in Task { await model.setBiometricLogin(next) } }
+                                ))
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(theme.primaryText)
+                                .disabled(model.biometricBusy)
+                                Text("开启后，每次打开 App 或从后台返回超过 30 秒，都需要\(model.biometricName)验证（失败时可用设备密码）后进入。关闭也需要验证。")
+                                    .font(.caption2)
+                                    .foregroundStyle(theme.secondaryText)
+                                if let error = model.biometricError {
+                                    Text(error).font(.caption2).foregroundStyle(.orange)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 11)
+
                             Divider().overlay(theme.divider).padding(.leading, 58)
 
                             NavigationLink {
@@ -2439,7 +2472,7 @@ struct ProfileTabView: View {
                                     icon: "square.grid.2x2.fill",
                                     iconBg: theme.accent,
                                     title: "桌面小组件",
-                                    subtitle: "添加桌面车控组件、同步与签名检查",
+                                    subtitle: "添加桌面车控组件、填写 VIN 与结果通知",
                                     theme: theme
                                 )
                             }

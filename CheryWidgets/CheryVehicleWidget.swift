@@ -172,14 +172,13 @@ struct CheryStandaloneVehicleWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "CheryStandaloneVehicleWidget", intent: ConfigureStandaloneWidget.self, provider: StandaloneVehicleWidgetProvider()) { entry in
             VehicleWidgetView(entry: entry)
-        }.configurationDisplayName("奇瑞车控 · 独立控制")
-            .description("无需应用组共享权限。填写完整 VIN，直接点组件控制车辆；不显示缓存车况。需保持 App 登录，操作可能要求设备验证。")
+        }.configurationDisplayName("奇瑞车控")
+            .description("无需 App Group。编辑组件填写 17 位 VIN 后，可直接在桌面控制车辆；操作结果与车况通过通知反馈。需保持 App 登录。")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 @main struct CheryWidgetBundle: WidgetBundle {
     var body: some Widget {
         CheryStandaloneVehicleWidget()
-        CheryVehicleWidget()
     }
 }

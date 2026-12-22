@@ -3,6 +3,7 @@ import WidgetKit
 
 @MainActor enum WidgetBridge {
     static func publish(vehicles: [Vehicle], selected: Vehicle?, snapshot: VehicleSnapshot, loggedIn: Bool) {
+        guard WidgetStore().available else { return }
         WidgetStore().update { cache in
             guard loggedIn else { cache = WidgetCache(); return }
             let previous = Dictionary(uniqueKeysWithValues: cache.vehicles.map { ($0.id, $0) })
@@ -17,6 +18,7 @@ import WidgetKit
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.kind)
     }
     static func snapshot(_ state: VehicleSnapshot, car: Vehicle) {
+        guard WidgetStore().available else { return }
         WidgetStore().update { cache in
             guard cache.loggedIn, let index = cache.vehicles.firstIndex(where: { $0.id == car.controlID }) else { return }
             apply(state, to: &cache.vehicles[index])
