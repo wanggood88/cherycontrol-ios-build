@@ -28,6 +28,16 @@ public enum KeychainStore {
         try clear(account: "session")
     }
 
+    public static func loadBiometricCredential() throws -> BiometricCredential? {
+        try load(account: "biometric_login", as: BiometricCredential.self)
+    }
+    public static func saveBiometricCredential(_ value: BiometricCredential) throws {
+        try save(value, account: "biometric_login")
+    }
+    public static func clearBiometricCredential() throws {
+        try clear(account: "biometric_login")
+    }
+
     public static func loadTicket() throws -> CommandTicket? {
         try load(account: "pending_ticket", as: CommandTicket.self)
     }

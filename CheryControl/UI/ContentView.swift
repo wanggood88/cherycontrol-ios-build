@@ -104,22 +104,15 @@ struct ContentView: View {
         let theme = StudioTheme(scheme: colorScheme)
         Group {
             if model.loggedIn {
-                if model.biometricLocked && model.biometricLoginEnabled && !model.isDemo {
-                    BiometricLockView()
-                } else {
-                    MainTabView()
-                }
+                MainTabView()
             } else {
                 LoginView()
             }
         }
         .tint(theme.accent)
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background {
-                model.noteAppBackground()
-            } else if phase == .active {
-                model.noteAppForeground()
-                if !model.biometricLocked { model.requestAutomaticRefresh() }
+            if phase == .active {
+                model.requestAutomaticRefresh()
             }
         }
         .onReceive(quickActions.$pendingType) { type in
@@ -256,8 +249,12 @@ struct LoginView: View {
     @State private var imageCode = ""
     @State private var useSMS = false
 
+    private var biometryIcon: String {
+        model.biometricName == "触控 ID" ? "touchid" : "faceid"
+    }
+
     private var canSubmit: Bool {
-        guard !model.isBusy, phone.count == 11 else { return false }
+        guard !model.isBusy, !model.biometricBusy, phone.count == 11 else { return false }
         return useSMS ? smsCode.count >= 4 : !password.isEmpty
     }
 
@@ -279,7 +276,7 @@ struct LoginView: View {
                             .padding(.horizontal, 4)
                     }
                     actions(theme: theme)
-                    Text("登录后可在「我的 → 偏好与工具」开启\(model.biometricName)登录。")
+                    Text("登录后可在「我的 → 偏好与工具」开启\(model.biometricName)登录：保存本机登录凭据，账号在其他设备登录把本机顶下线或退出登录后，可在登录页用\(model.biometricName)快速重新登录。")
                         .font(.caption2)
                         .foregroundStyle(theme.secondaryText)
                         .multilineTextAlignment(.center)
@@ -303,7 +300,14 @@ struct LoginView: View {
         .onChange(of: useSMS) { _, enabled in
             if !enabled { model.cancelSMSChallenge() }
         }
+        .onAppear { prefillSavedPhone() }
+        .onChange(of: model.biometricSavedPhone) { _, _ in prefillSavedPhone() }
+        .onChange(of: model.provider) { _, _ in prefillSavedPhone() }
         .onDisappear { model.cancelSMSChallenge() }
+    }
+
+    private func prefillSavedPhone() {
+        if phone.isEmpty, let saved = model.biometricSavedPhone { phone = saved }
     }
 
     private func hero(theme: StudioTheme) -> some View {
@@ -471,6 +475,45 @@ struct LoginView: View {
 
     private func actions(theme: StudioTheme) -> some View {
         VStack(spacing: 12) {
+            if model.biometricLoginAvailable {
+                VStack(spacing: 8) {
+                    Button {
+                        Task { await model.loginWithBiometrics() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if model.biometricBusy {
+                                ProgressView().tint(theme.accent)
+                            } else {
+                                Image(systemName: biometryIcon)
+                                    .font(.system(size: 18, weight: .semibold))
+                            }
+                            Text(model.biometricBusy ? "正在验证\(model.biometricName)…" : "使用\(model.biometricName)登录")
+                                .font(.system(size: 16, weight: .semibold))
+                        }
+                        .foregroundStyle(theme.accent)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .glassPill(theme)
+                    }
+                    .buttonStyle(StudioPressStyle())
+                    .disabled(model.biometricBusy || model.isBusy)
+                    .accessibilityIdentifier("loginBiometricButton")
+
+                    if let phone = model.biometricSavedPhone {
+                        Text("已保存账号 \(BiometricCredential.masked(phone)) · 被顶下线或退出后可直接验证登录")
+                            .font(.caption2)
+                            .foregroundStyle(theme.secondaryText)
+                            .multilineTextAlignment(.center)
+                    }
+                    if let error = model.biometricError, !error.isEmpty {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
             StudioPrimaryButton(
                 title: model.isBusy ? "正在登录…" : "登录",
                 icon: model.isBusy ? nil : "arrow.right",
@@ -2400,25 +2443,29 @@ struct ProfileTabView: View {
 
                             Divider().overlay(theme.divider).padding(.leading, 16)
 
-                            VStack(alignment: .leading, spacing: 4) {
-                                Toggle("\(model.biometricName)登录", isOn: Binding(
-                                    get: { model.biometricLoginEnabled },
-                                    set: { next in Task { await model.setBiometricLogin(next) } }
-                                ))
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(theme.primaryText)
-                                .disabled(model.biometricBusy)
-                                Text("开启后，每次打开 App 或从后台返回超过 30 秒，都需要\(model.biometricName)验证（失败时可用设备密码）后进入。关闭也需要验证。")
-                                    .font(.caption2)
-                                    .foregroundStyle(theme.secondaryText)
-                                if let error = model.biometricError {
-                                    Text(error).font(.caption2).foregroundStyle(.orange)
+                            if model.provider == .chery {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Toggle("\(model.biometricName)登录", isOn: Binding(
+                                        get: { model.biometricLoginEnabled && model.biometricChannelSupported },
+                                        set: { next in Task { await model.setBiometricLogin(next) } }
+                                    ))
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(theme.primaryText)
+                                    .disabled(model.biometricBusy || model.isBusy || (!model.supportsBiometricLogin && !(model.biometricLoginEnabled && model.biometricChannelSupported)))
+                                    Text(model.supportsBiometricLogin
+                                         ? "开启时会先验证\(model.biometricName)，并把当前账号密码保存到本机钥匙串。账号在其他设备登录、本机被顶下线或退出登录后，可在登录页用\(model.biometricName)验证并自动重新登录。关闭也需要验证，并会清除已保存的凭据。"
+                                         : "\(model.biometricName)登录仅支持「奇瑞汽车」App 账号密码登录通道，请切换到该通道并登录后开启。")
+                                        .font(.caption2)
+                                        .foregroundStyle(theme.secondaryText)
+                                    if let error = model.biometricError, !model.biometricPasswordPrompt {
+                                        Text(error).font(.caption2).foregroundStyle(.orange)
+                                    }
                                 }
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 11)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 11)
 
-                            Divider().overlay(theme.divider).padding(.leading, 58)
+                                Divider().overlay(theme.divider).padding(.leading, 58)
+                            }
 
                             NavigationLink {
                                 HomeQuickActionsSettingsView()
@@ -2549,6 +2596,14 @@ struct ProfileTabView: View {
                 Button("好", role: .cancel) { creatorCenterNotice = nil }
             } message: {
                 Text(creatorCenterNotice ?? "")
+            }
+            .sheet(isPresented: Binding(
+                get: { model.biometricPasswordPrompt },
+                set: { if !$0 { model.cancelBiometricSetup() } }
+            )) {
+                BiometricSetupSheet()
+                    .environmentObject(model)
+                    .presentationDetents([.medium])
             }
             .task { await model.loadCheckinProfile() }
         }

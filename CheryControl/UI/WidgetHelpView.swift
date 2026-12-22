@@ -33,7 +33,7 @@ struct WidgetHelpView: View {
     var body: some View {
         List {
             Section("添加与配置") {
-                Text("长按 iPhone 桌面空白处 → 左上角「+」→ 搜索「奇瑞车控」→ 添加小号、中号或大号组件。")
+                Text("在新版 iOS 上，长按桌面上的「奇控」图标 → 直接选择「奇瑞车控」的小号 / 中号 / 大号添加（长按桌面空白处可能没有添加入口）。若系统提供组件库，也可搜索「奇瑞车控」添加。")
                 Text("添加后长按组件 → 编辑小组件：车辆服务选择「\(providerTitle)」，粘贴 17 位完整 VIN；可另填组件显示名称，并选择要显示的按钮。")
                     .font(.caption).foregroundStyle(.secondary)
 

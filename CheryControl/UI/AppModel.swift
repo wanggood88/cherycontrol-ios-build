@@ -47,10 +47,12 @@ final class AppModel: ObservableObject {
     @Published private(set) var cloudProbeProgress: String?
     @Published var alertMessage: String?
     @Published var biometricLoginEnabled = false
-    @Published var biometricLocked = false
     @Published private(set) var biometricBusy = false
     @Published var biometricError: String?
     @Published private(set) var biometricName: String = "面容 ID"
+    @Published private(set) var biometricCredential: BiometricCredential?
+    @Published var biometricPasswordPrompt = false
+    @Published private(set) var biometricSetupPhone: String?
     @Published private(set) var pendingTicket: CommandTicket?
     @Published var confirmAllActions: Bool {
         didSet { UserDefaults.standard.set(confirmAllActions, forKey: "chery.confirmAllActions") }
@@ -71,13 +73,18 @@ final class AppModel: ObservableObject {
     private var automaticRefreshRequested = false
     private var automaticRefreshTask: Task<Void, Never>?
     private var initializationTask: Task<Void, Never>?
-    private var lastBackgroundAt: Date?
 
     init() {
         confirmAllActions = UserDefaults.standard.bool(forKey: "chery.confirmAllActions")
         provider = VehicleProvider(rawValue: UserDefaults.standard.string(forKey: "chery.activeProvider") ?? "") ?? .chery
-        biometricLoginEnabled = BiometricLogin.isEnabled
         biometricName = BiometricLogin.availability().name
+        if BiometricLogin.isEnabled, let credential = BiometricLogin.loadCredential() {
+            biometricCredential = credential
+            biometricLoginEnabled = true
+        } else if BiometricLogin.isEnabled {
+            // 旧版本只保存了“启动锁屏”开关而没有登录凭据，升级后重置，等待重新开启。
+            BiometricLogin.isEnabled = false
+        }
         #if DEBUG
         // UI-only login preview: no credential restoration or vehicle requests.
         if ProcessInfo.processInfo.arguments.contains("--preview-login") {
@@ -109,7 +116,6 @@ final class AppModel: ObservableObject {
             defer { isBusy = false }
             do {
                 loggedIn = try await service.restore()
-                if loggedIn, !isDemo, BiometricLogin.isEnabled { biometricLocked = true }
                 await restorePendingBanner()
                 if loggedIn { await loadVehiclesAndState() }
                 #if DEBUG
@@ -242,72 +248,154 @@ final class AppModel: ObservableObject {
         publishWidgets()
     }
 
-    // MARK: - 面容 ID 登录 / 解锁
+    // MARK: - 面容 ID 登录（账号密码登录凭据 + 本机生物验证）
 
-    /// 在「我的 → 偏好与工具」开启或关闭面容登录。变更前后都要求本机生物识别验证。
+    /// 面容 ID 登录仅支持奇瑞汽车 App 账号密码通道（凭据可重放登录）。
+    var biometricChannelSupported: Bool {
+        provider == .chery && !UserDefaults.standard.bool(forKey: "chery.miniProgramLogin")
+    }
+
+    /// 登录页是否展示「面容 ID 登录」按钮。
+    var biometricLoginAvailable: Bool {
+        biometricLoginEnabled && biometricChannelSupported && biometricCredential?.provider == provider.rawValue
+    }
+
+    /// 已保存凭据的手机号（仅在可用时暴露给登录页）。
+    var biometricSavedPhone: String? {
+        biometricLoginAvailable ? biometricCredential?.phone : nil
+    }
+
+    /// 当前登录账号是否可配置面容 ID 登录。
+    var supportsBiometricLogin: Bool {
+        loggedIn && !isDemo && biometricChannelSupported
+    }
+
+    /// 开启或关闭面容登录。开启时先验证面容，再要求输入当前账号密码以验证并保存凭据。
     func setBiometricLogin(_ enabled: Bool) async {
-        guard !biometricBusy, enabled != biometricLoginEnabled else { return }
+        guard !biometricBusy, !isBusy, enabled != biometricLoginEnabled else { return }
+        biometricError = nil
+        if !enabled {
+            guard biometricLoginEnabled else { return }
+            biometricBusy = true; defer { biometricBusy = false }
+            do {
+                try await BiometricLogin.authenticate(reason: "验证身份以关闭\(biometricName)登录")
+                clearBiometricCredential()
+                biometricPasswordPrompt = false
+                biometricSetupPhone = nil
+            } catch let error as BiometricLoginError {
+                if case .cancelled = error { biometricError = nil } else { biometricError = error.localizedDescription }
+            } catch {
+                biometricError = error.localizedDescription
+            }
+            return
+        }
         guard loggedIn, !isDemo else {
-            biometricError = "请先登录真实车辆账号，再开启\(biometricName)登录。"
+            biometricError = "请先登录奇瑞汽车 App 账号，再开启\(biometricName)登录。"
+            return
+        }
+        guard biometricChannelSupported else {
+            biometricError = "\(biometricName)登录仅支持「奇瑞汽车」App 账号密码登录通道。"
             return
         }
         let availability = BiometricLogin.availability()
         biometricName = availability.name
-        if enabled, !availability.available {
+        guard availability.available else {
             biometricError = availability.message
             return
         }
-        biometricBusy = true
-        defer { biometricBusy = false }
-        biometricError = nil
-        do {
-            if enabled {
-                try await BiometricLogin.verify(reason: "验证\(biometricName)以开启\(biometricName)登录")
-            } else {
-                // 关闭时允许设备密码兜底，避免面容不可用后无法关闭。
-                try await BiometricLogin.unlock(reason: "验证身份以关闭\(biometricName)登录")
-            }
-            BiometricLogin.isEnabled = enabled
-            biometricLoginEnabled = enabled
-            biometricLocked = false
-        } catch {
-            biometricError = error.localizedDescription
+        guard let phone = (try? KeychainStore.loadActiveCherySession())?.phone, !phone.isEmpty else {
+            biometricError = "未读取到当前账号，请退出后重新登录再开启。"
+            return
         }
-    }
-
-    /// 使用面容 ID / 设备密码解锁 App；成功后停留在原页面。
-    func unlockWithBiometrics() async {
-        guard biometricLocked, !biometricBusy else { return }
-        biometricBusy = true
-        defer { biometricBusy = false }
-        biometricError = nil
+        biometricBusy = true; defer { biometricBusy = false }
         do {
-            try await BiometricLogin.unlock(reason: "验证身份以登录奇控")
-            biometricLocked = false
-            requestAutomaticRefresh()
+            try await BiometricLogin.verify(reason: "验证\(biometricName)以开启\(biometricName)登录")
         } catch let error as BiometricLoginError {
-            if case .cancelled = error {
-                biometricError = nil
-            } else {
-                biometricError = error.localizedDescription
-            }
+            if case .cancelled = error { biometricError = nil } else { biometricError = error.localizedDescription }
+            return
         } catch {
             biometricError = error.localizedDescription
+            return
+        }
+        if let saved = biometricCredential, saved.provider == provider.rawValue, saved.phone == phone {
+            BiometricLogin.isEnabled = true
+            biometricLoginEnabled = true
+            return
+        }
+        biometricSetupPhone = phone
+        biometricPasswordPrompt = true
+    }
+
+    /// 在开启面容登录的弹窗中输入当前账号密码：先校验登录，成功后再保存凭据并正式开启。
+    func completeBiometricSetup(password: String) async {
+        guard biometricPasswordPrompt, !biometricBusy, !isBusy,
+              let phone = biometricSetupPhone, let service else { return }
+        guard !password.isEmpty else {
+            biometricError = "请输入当前账号密码。"
+            return
+        }
+        biometricError = nil
+        biometricBusy = true; isBusy = true
+        defer { biometricBusy = false; isBusy = false }
+        do {
+            try await service.login(phone: phone, password: password)
+            let credential = BiometricCredential(provider: provider.rawValue, phone: phone, password: password)
+            try BiometricLogin.saveCredential(credential)
+            BiometricLogin.isEnabled = true
+            biometricCredential = credential
+            biometricLoginEnabled = true
+            biometricPasswordPrompt = false
+            biometricSetupPhone = nil
+        } catch {
+            biometricError = ErrorFormatter.message(for: error)
         }
     }
 
-    /// 进入后台时记录时间；超过 30 秒再回来需要重新面容验证，短暂切后台不打断操作。
-    func noteAppBackground() {
-        lastBackgroundAt = Date()
+    func cancelBiometricSetup() {
+        guard !biometricBusy else { return }
+        biometricPasswordPrompt = false
+        biometricSetupPhone = nil
+        biometricError = nil
     }
 
-    func noteAppForeground() {
-        defer { lastBackgroundAt = nil }
-        guard loggedIn, !isDemo, biometricLoginEnabled, !biometricLocked,
-              let last = lastBackgroundAt,
-              Date().timeIntervalSince(last) >= 30 else { return }
-        biometricLocked = true
+    /// 登录页使用面容 ID 验证后，重放已保存的账号密码登录（用于被顶下线 / 退出后重新登录）。
+    func loginWithBiometrics() async {
+        guard biometricLoginAvailable, let credential = biometricCredential,
+              !biometricBusy, !isBusy, !loggedIn, let service else { return }
         biometricError = nil
+        biometricBusy = true
+        defer { biometricBusy = false }
+        do {
+            try await BiometricLogin.authenticate(reason: "验证\(biometricName)以登录奇控")
+        } catch let error as BiometricLoginError {
+            if case .cancelled = error { biometricError = nil } else { biometricError = error.localizedDescription }
+            return
+        } catch {
+            biometricError = error.localizedDescription
+            return
+        }
+        guard !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            try await service.login(phone: credential.phone, password: credential.password)
+            isDemo = false; loggedIn = true
+            biometricError = nil
+            selected = nil; snapshot = .empty; smsHint = nil
+            await restorePendingBanner()
+            await loadVehiclesAndState()
+        } catch {
+            if await handleSessionExpiry(error) { return }
+            biometricError = "\(biometricName)验证通过，但自动登录失败：" + ErrorFormatter.message(for: error)
+        }
+    }
+
+    /// 切换账号或关闭时清除已保存的面容登录凭据，避免用面容登录到旧账号。
+    private func clearBiometricCredential() {
+        BiometricLogin.isEnabled = false
+        BiometricLogin.clearCredential()
+        biometricCredential = nil
+        biometricLoginEnabled = false
     }
 
     func resyncWidgets() async {
@@ -353,7 +441,8 @@ final class AppModel: ObservableObject {
             cancelSMSChallenge()
             service = nextService; provider = next
             UserDefaults.standard.set(next.rawValue, forKey: "chery.activeProvider")
-            loggedIn = false; isDemo = false; biometricLocked = false; biometricError = nil
+            loggedIn = false; isDemo = false; biometricError = nil
+            biometricPasswordPrompt = false; biometricSetupPhone = nil
             vehicles = []; selected = nil; snapshot = .empty
             banner = .idle; deviceVerificationRequired = false; smsHint = nil; qqImageBase64 = nil; qqImagePhone = nil
             temperatures = [:]; durations = [:]; airTemperature = 24; airMinutes = 10
@@ -373,7 +462,12 @@ final class AppModel: ObservableObject {
         isBusy = true; defer { isBusy = false }
         do {
             try await service.login(phone: phone, password: password)
-            isDemo = false; loggedIn = true; biometricLocked = false; biometricError = nil
+            isDemo = false; loggedIn = true; biometricError = nil
+            if biometricLoginEnabled, biometricChannelSupported,
+               let saved = try? BiometricLogin.saveCredential(
+                    BiometricCredential(provider: provider.rawValue, phone: phone, password: password)) {
+                biometricCredential = saved
+            }
             selected = nil; snapshot = .empty
             await restorePendingBanner()
             await loadVehiclesAndState()
@@ -516,7 +610,11 @@ final class AppModel: ObservableObject {
                 return
             }
             try await service.loginSMS(phone: phone, code: code)
-            isDemo = false; loggedIn = true; biometricLocked = false; biometricError = nil
+            isDemo = false; loggedIn = true; biometricError = nil
+            if biometricLoginEnabled, let saved = biometricCredential, saved.phone != phone {
+                // 换用另一账号通过短信登录时，清除旧账号的面容登录凭据，避免面容登录回旧账号。
+                clearBiometricCredential()
+            }
             selected = nil; snapshot = .empty; smsHint = nil; qqImageBase64 = nil; qqImagePhone = nil
             await restorePendingBanner()
             await loadVehiclesAndState()
@@ -530,7 +628,8 @@ final class AppModel: ObservableObject {
 
     func enterDemo() {
         guard !isBusy else { return }
-        isDemo = true; loggedIn = true; banner = .idle; biometricLocked = false; biometricError = nil
+        isDemo = true; loggedIn = true; banner = .idle; biometricError = nil
+        biometricPasswordPrompt = false; biometricSetupPhone = nil
         if provider == .qq {
             var qq1 = try! Vehicle(vin: "LVTDEMA1234567890", name: "QQ 冰淇淋演示", platform: "qq")
             qq1.powertrain = "electric"
@@ -1067,7 +1166,8 @@ final class AppModel: ObservableObject {
             defer { isBusy = false }
             do {
                 if !isDemo { try await service?.logout() }
-                isDemo = false; loggedIn = false; biometricLocked = false; biometricError = nil
+                isDemo = false; loggedIn = false; biometricError = nil
+                biometricPasswordPrompt = false; biometricSetupPhone = nil
                 vehicles = []; selected = nil
                 snapshot = .empty; banner = .idle
                 resetCheckinState()
@@ -1082,14 +1182,17 @@ final class AppModel: ObservableObject {
         automaticRefreshTask?.cancel(); automaticRefreshTask = nil
         automaticRefreshRequested = false
         DiagnosticLog.shared.record("session.expired", ["credentials_cleared": expired.credentialsCleared])
-        loggedIn = false; isDemo = false; biometricLocked = false; biometricError = nil
+        loggedIn = false; isDemo = false; biometricError = nil
+        biometricPasswordPrompt = false; biometricSetupPhone = nil
         vehiclePermissions = [:]
         vehicles = []; selected = nil; snapshot = .empty
         temperatures = [:]; durations = [:]; activeAction = nil
         banner = .idle
         resetCheckinState()
         pendingTicket = await service?.pendingCommand()
-        alertMessage = expired.localizedDescription
+        alertMessage = biometricLoginAvailable
+            ? "登录已失效：若账号已在其他设备登录，本机登录会被顶下线。\n点「\(biometricName)登录」即可快速重新登录。"
+            : expired.localizedDescription
         return true
     }
 

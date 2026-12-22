@@ -3,8 +3,27 @@ import Foundation
 import LocalAuthentication
 #endif
 
-/// 面容 ID / 触控 ID 登录与解锁。只负责本机设备验证；
-/// 账号登录态仍由 Keychain 中已有的会话负责，不保存账号密码。
+/// 面容 ID 登录保存的本机账号凭据。仅在用户主动开启后写入本机钥匙串；
+/// 用于账号在别处登录把本机顶下线、或主动退出后，在登录页经面容验证重新执行密码登录。
+public struct BiometricCredential: Codable, Equatable, Sendable {
+    public let provider: String
+    public let phone: String
+    public let password: String
+
+    public init(provider: String, phone: String, password: String) {
+        self.provider = provider
+        self.phone = phone
+        self.password = password
+    }
+
+    public var maskedPhone: String { Self.masked(phone) }
+
+    public static func masked(_ phone: String) -> String {
+        guard phone.count == 11 else { return phone }
+        return String(phone.prefix(3)) + "****" + String(phone.suffix(4))
+    }
+}
+
 enum BiometricLoginError: LocalizedError {
     case unavailable(String)
     case cancelled
@@ -32,7 +51,7 @@ enum BiometricLogin {
             switch biometryType {
             case .faceID: return "面容 ID"
             case .touchID: return "触控 ID"
-            default: return "生物识别"
+            default: return "面容 ID"
             }
         }
     }
@@ -59,7 +78,21 @@ enum BiometricLogin {
         return Availability(available: false, biometryType: type, message: failureMessage(error, name: name))
     }
 
-    /// 开启或关闭面容登录时的验证：必须使用已录入的生物识别。
+    static func loadCredential() -> BiometricCredential? {
+        try? KeychainStore.loadBiometricCredential()
+    }
+
+    @discardableResult
+    static func saveCredential(_ credential: BiometricCredential) throws -> BiometricCredential {
+        try KeychainStore.saveBiometricCredential(credential)
+        return credential
+    }
+
+    static func clearCredential() {
+        try? KeychainStore.clearBiometricCredential()
+    }
+
+    /// 开启面容登录时的验证：必须使用已录入的生物识别。
     static func verify(reason: String) async throws {
         let context = LAContext()
         context.localizedCancelTitle = "取消"
@@ -78,8 +111,8 @@ enum BiometricLogin {
         }
     }
 
-    /// 解锁 App：优先面容 ID，不可用或识别失败时允许使用设备密码兜底。
-    static func unlock(reason: String) async throws {
+    /// 面容 ID 验证：优先生物识别，不可用或识别失败时允许使用设备密码兜底。
+    static func authenticate(reason: String) async throws {
         let context = LAContext()
         context.localizedCancelTitle = "取消"
         context.localizedFallbackTitle = "使用设备密码"
@@ -139,5 +172,9 @@ enum BiometricLogin {
         get { UserDefaults.standard.bool(forKey: enabledKey) }
         set { UserDefaults.standard.set(newValue, forKey: enabledKey) }
     }
+    static func loadCredential() -> BiometricCredential? { nil }
+    @discardableResult
+    static func saveCredential(_ credential: BiometricCredential) throws -> BiometricCredential { credential }
+    static func clearCredential() {}
 }
 #endif
