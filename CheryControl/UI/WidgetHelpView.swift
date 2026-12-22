@@ -92,9 +92,10 @@ struct WidgetHelpView: View {
 
             Section("签名自检") {
                 if let d = diagnostics {
-                    LabeledContent("主 App 签名", value: d.appSigned ? "有效" : "无效")
+                    LabeledContent("主 App 签名", value: d.appSigned ? "存在" : "缺失")
                     LabeledContent("扩展是否存在", value: d.appexPresent ? "是" : "否")
-                    LabeledContent("扩展签名", value: d.appexSigned && d.appexExecutableSigned ? "有效" : "无效或缺失")
+                    LabeledContent("扩展签名", value: d.appexSigned ? "存在" : "缺失")
+                    LabeledContent("扩展描述文件", value: d.appexProfilePresent ? "已嵌入" : "缺失")
                     LabeledContent("主 App 标识") {
                         Text(d.appIdentifier ?? "无")
                             .font(.caption2.monospaced())
