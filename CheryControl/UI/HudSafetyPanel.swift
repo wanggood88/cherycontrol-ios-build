@@ -35,8 +35,8 @@ struct HudSafetyPanel: View {
         return titles
     }
 
-    /// 天窗状态由 `VehicleSnapshot.sunroof` 统一解析：`sunroofState` 与 `sunroofOperateState` 编码不同，
-    /// 分别按对应枚举解析并交叉校验，避免刷新时在开/关之间跳变。
+    /// 天窗状态由 `VehicleSnapshot.sunroof` 统一解析：`sunroofOperateState` 与 `sunroofState` 编码不同，
+    /// 同时上报且冲突时以操作状态为准，避免刷新时在开/关之间跳变或直接显示「未上报」。
     private var sunroof: SunroofReading { snapshot.sunroof }
 
     private var sunroofValue: String {
@@ -105,15 +105,30 @@ struct HudSafetyPanel: View {
             quickActionsRow
             Divider().overlay(palette.stroke.opacity(0.6))
             theftRow
-            if sunroof == .unknown {
-                Text("天窗状态未上报时显示「未上报」，尾门状态取自尾箱闭锁上报。")
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(palette.faint)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            sunroofFootnote
         }
         .padding(14)
         .hudPanel(palette, radius: 22)
+    }
+
+    @ViewBuilder
+    private var sunroofFootnote: some View {
+        if snapshot.sunroofConflict {
+            let operate = snapshot.sunroofOperateRaw.isEmpty ? "—" : snapshot.sunroofOperateRaw
+            let state = snapshot.sunroofStateRaw.isEmpty ? "—" : snapshot.sunroofStateRaw
+            Text("天窗原始上报：operate \(operate) · state \(state)，已按操作状态显示。")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(palette.faint)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else if sunroof == .unknown {
+            let raw = snapshot.sunroofOperateRaw.isEmpty && snapshot.sunroofStateRaw.isEmpty
+                ? ""
+                : "（operate \(snapshot.sunroofOperateRaw.isEmpty ? "—" : snapshot.sunroofOperateRaw) · state \(snapshot.sunroofStateRaw.isEmpty ? "—" : snapshot.sunroofStateRaw)）"
+            Text("天窗状态未上报\(raw)；尾门状态取自尾箱闭锁上报。")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(palette.faint)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private var header: some View {

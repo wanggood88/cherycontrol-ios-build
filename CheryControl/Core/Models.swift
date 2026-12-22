@@ -75,6 +75,9 @@ public struct VehicleSnapshot: Equatable, Sendable {
     public var windowReadings: [VehicleWindowReading] = []
     public var windowState: String?
     public var sunroof: SunroofReading = .unknown
+    public var sunroofConflict = false
+    public var sunroofOperateRaw = ""
+    public var sunroofStateRaw = ""
     public var fuelPercent: String
     public var rangeKm: String
     public var odometerKm: String
@@ -143,7 +146,11 @@ public struct VehicleSnapshot: Equatable, Sendable {
         let winVal = json["windowStatus"].text
         let aggregate = winVal == "0" ? "已关闭" : winVal == "1" ? "已打开" : winVal == "2" ? "通风中" : nil
         self.windowState = windowReadings.isEmpty ? aggregate : VehicleWindowReading.summary(windowReadings)
-        sunroof = SunroofReading.from(json)
+        let roof = SunroofReading.parse(json)
+        sunroof = roof.reading
+        sunroofConflict = roof.conflict
+        sunroofOperateRaw = roof.operateRaw
+        sunroofStateRaw = roof.stateRaw
 
         // averageFuel is the reported average consumption in L/100 km.
         // Do not substitute post-refuelling energy or short-trip averages.

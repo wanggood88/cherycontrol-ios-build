@@ -1,6 +1,7 @@
 import CheryVehicleSDK
 import MapKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - Adaptive Studio Theme (iOS 26 Liquid Glass inspired)
 
@@ -510,6 +511,8 @@ struct GarageView: View {
     @State private var closureOperation: String?
     @State private var showLocation = false
     @State private var showTripHistory = false
+    @State private var moduleOrder: [HomeModule] = HomeModuleOrderStore.load()
+    @State private var draggingModule: HomeModule?
     @AppStorage("chery.theftAlarmLastSet") private var theftAlarmLastSet = ""
     #if BLUETOOTH_KEYS_ENABLED
     @State private var showBluetoothKey = false
@@ -542,6 +545,7 @@ struct GarageView: View {
         }
         .animation(.snappy(duration: 0.25), value: model.banner)
         .onAppear { model.requestAutomaticRefresh() }
+        .onChange(of: moduleOrder) { _, next in HomeModuleOrderStore.save(next) }
         .task(id: model.selected?.vin ?? "") {
             guard let car = model.selected, !car.vin.isEmpty else { return }
             try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -673,9 +677,7 @@ struct GarageView: View {
                 hudNotices(car: car, theme: theme, palette: palette)
                 hudStage(car: car, theme: theme, palette: palette, maxHeight: stageHeight, widthFill: 1.0, heightFill: 0.98)
                     .frame(height: stageHeight)
-                HudTyrePanel(tyres: model.snapshot.tyres, palette: palette)
-                safetyPanel(car: car, palette: palette)
-                hudControlDeck(car: car, theme: theme, palette: palette, compact: false)
+                reorderableModules(car: car, theme: theme, palette: palette, compact: false)
                 hudMacrosRow(palette: palette)
                 hudFooter(palette: palette)
             }
@@ -701,9 +703,7 @@ struct GarageView: View {
                     VStack(spacing: 10) {
                         hudTelemetry(car: car, theme: theme, palette: palette)
                         hudNotices(car: car, theme: theme, palette: palette)
-                        HudTyrePanel(tyres: model.snapshot.tyres, palette: palette)
-                        safetyPanel(car: car, palette: palette)
-                        hudControlDeck(car: car, theme: theme, palette: palette, compact: true)
+                        reorderableModules(car: car, theme: theme, palette: palette, compact: true)
                         hudMacrosRow(palette: palette)
                         hudFooter(palette: palette)
                     }
@@ -716,6 +716,36 @@ struct GarageView: View {
             .frame(maxHeight: .infinity, alignment: .top)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    // MARK: - 可拖动排序的座舱模块（车辆控制 / 胎压 / 车辆安全）
+
+    @ViewBuilder
+    private func homeModuleView(_ module: HomeModule, car: Vehicle, theme: StudioTheme, palette: HudPalette, compact: Bool) -> some View {
+        switch module {
+        case .control:
+            hudControlDeck(car: car, theme: theme, palette: palette, compact: compact)
+        case .tyres:
+            HudTyrePanel(tyres: model.snapshot.tyres, palette: palette)
+        case .safety:
+            safetyPanel(car: car, palette: palette)
+        }
+    }
+
+    @ViewBuilder
+    private func reorderableModules(car: Vehicle, theme: StudioTheme, palette: HudPalette, compact: Bool) -> some View {
+        VStack(spacing: compact ? 10 : 12) {
+            ForEach(moduleOrder) { module in
+                homeModuleView(module, car: car, theme: theme, palette: palette, compact: compact)
+                    .onDrag {
+                        draggingModule = module
+                        return NSItemProvider(object: module.rawValue as NSString)
+                    }
+                    .onDrop(of: [UTType.text], delegate: HomeModuleDropDelegate(item: module, order: $moduleOrder, dragging: $draggingModule))
+            }
+        }
+        .animation(.snappy(duration: 0.25), value: moduleOrder)
+        .onDrop(of: [UTType.text], delegate: HomeModuleEndDropDelegate(dragging: $draggingModule))
     }
 
     private func emptyCockpit(palette: HudPalette) -> some View {
@@ -1115,32 +1145,41 @@ struct GarageView: View {
     }
 
     private func hudFooter(palette: HudPalette) -> some View {
-        HStack(spacing: 10) {
-            Button {
-                showTripHistory = true
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "clock.arrow.circlepath")
-                        .font(.system(size: 11, weight: .semibold))
-                    Text("历史行程")
-                        .font(.system(size: 11.5, weight: .semibold))
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 8, weight: .bold))
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                Button {
+                    showTripHistory = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text("历史行程")
+                            .font(.system(size: 11.5, weight: .semibold))
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 8, weight: .bold))
+                    }
+                    .foregroundStyle(palette.accent)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Capsule().fill(palette.accent.opacity(palette.isDark ? 0.12 : 0.10)))
+                    .overlay(Capsule().strokeBorder(palette.accent.opacity(0.35), lineWidth: 0.8))
                 }
-                .foregroundStyle(palette.accent)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(palette.accent.opacity(palette.isDark ? 0.12 : 0.10)))
-                .overlay(Capsule().strokeBorder(palette.accent.opacity(0.35), lineWidth: 0.8))
+                .buttonStyle(StudioPressStyle())
+                Spacer(minLength: 0)
+                Text(model.isDemo ? "DEMO MODE" : "CHERY · LINK")
+                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    .tracking(1.1)
+                    .foregroundStyle(palette.faint)
             }
-            .buttonStyle(StudioPressStyle())
-            Spacer(minLength: 0)
-            Text(model.isDemo ? "DEMO MODE" : "CHERY · LINK")
-                .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                .tracking(1.1)
-                .foregroundStyle(palette.faint)
+            .padding(.horizontal, 2)
+            HStack(spacing: 5) {
+                Image(systemName: "hand.draw.fill")
+                Text("长按模块可拖动调整顺序")
+            }
+            .font(.system(size: 9, weight: .medium))
+            .foregroundStyle(palette.faint)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
-        .padding(.horizontal, 2)
     }
 
     @ViewBuilder

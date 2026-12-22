@@ -22,31 +22,62 @@ public enum SunroofReading: Equatable, Sendable {
         }
     }
 
-    public static func from(_ json: JSON) -> SunroofReading {
-        let operate = json["sunroofOperateState"].text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let state = json["sunroofState"].text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fromOperate: SunroofReading? = {
-            switch operate {
-            case "1": return .closed
-            case "2": return .open
-            case "6", "7": return .tilted
-            default: return nil
-            }
-        }()
-        let fromState: SunroofReading? = {
-            switch state {
-            case "1": return .closed
-            case "2": return .open
-            case "9", "11", "12": return .tilted
-            default: return nil
-            }
-        }()
+    /// 解析诊断：`sunroofOperateState` 与 `sunroofState` 同时存在且结论不一致时，
+    /// 以操作状态（operate）为准，避免刷新时在开/关之间跳变或直接变成「未上报」。
+    public struct ParseResult: Equatable, Sendable {
+        public let reading: SunroofReading
+        public let conflict: Bool
+        public let operateRaw: String
+        public let stateRaw: String
+    }
+
+    public static func from(_ json: JSON) -> SunroofReading { parse(json).reading }
+
+    public static func parse(_ json: JSON) -> ParseResult {
+        let operateRaw = json["sunroofOperateState"].text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stateRaw = json["sunroofState"].text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fromOperate = decodeOperate(operateRaw)
+        let fromState = decodeState(stateRaw)
         switch (fromOperate, fromState) {
-        case let (a?, b?): return a == b ? a : .unknown
-        case let (a?, nil): return a
-        case let (nil, b?): return b
-        default: return .unknown
+        case let (a?, b?):
+            return ParseResult(reading: a, conflict: a != b, operateRaw: operateRaw, stateRaw: stateRaw)
+        case let (a?, nil):
+            return ParseResult(reading: a, conflict: false, operateRaw: operateRaw, stateRaw: stateRaw)
+        case let (nil, b?):
+            return ParseResult(reading: b, conflict: false, operateRaw: operateRaw, stateRaw: stateRaw)
+        default:
+            return ParseResult(reading: .unknown, conflict: false, operateRaw: operateRaw, stateRaw: stateRaw)
         }
+    }
+
+    private static func decodeOperate(_ raw: String) -> SunroofReading? {
+        switch normalize(raw) {
+        case "1": return .closed
+        case "2": return .open
+        case "6", "7": return .tilted
+        default: return nil
+        }
+    }
+
+    private static func decodeState(_ raw: String) -> SunroofReading? {
+        switch normalize(raw) {
+        case "1": return .closed
+        case "2": return .open
+        case "9", "11", "12": return .tilted
+        default: return nil
+        }
+    }
+
+    /// 兼容 JSON 数字被编码成 "1.0" 之类的形式。
+    private static func normalize(_ raw: String) -> String {
+        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let dot = text.firstIndex(of: ".") {
+            let fraction = text[text.index(after: dot)...]
+            if !fraction.isEmpty, fraction.allSatisfy({ $0 == "0" }) {
+                text = String(text[..<dot])
+            }
+        }
+        return text
     }
 }
 
