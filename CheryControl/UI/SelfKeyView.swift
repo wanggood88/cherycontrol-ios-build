@@ -799,7 +799,12 @@ struct SelfKeyView: View {
                 loadAutomaticPairingParameters()
                 channel.appendExternalLog(["云端补全：已取得本车原始蓝牙 ID（尾号 \(shortTail(raw))）"])
             } catch {
-                let message = (error as? LocalizedError)?.errorDescription ?? "\(error)"
+                let message: String
+                if let localized = error as? LocalizedError, let description = localized.errorDescription {
+                    message = description
+                } else {
+                    message = DigitalKeyService.explain(error)
+                }
                 configurationDetail = message
                 operationError = message
                 channel.appendExternalLog(["云端补全失败：\(message)"])

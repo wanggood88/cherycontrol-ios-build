@@ -395,7 +395,13 @@ public final class DigitalKeyService: ObservableObject {
         if let value = error as? IngeekProvisioningError {
             switch value {
             case .http(let code): return "钥匙服务 HTTP \(code)。"
-            case .business(let code): return "钥匙服务业务码 \(code)（可能是登录态失效，回主界面刷新车辆列表后再试）。"
+            case .business(let code):
+                switch code {
+                case 2017:
+                    return "当前车辆未配备或未开通蓝牙数字钥匙功能（钥匙服务业务码 2017），无法在本机登记蓝牙钥匙。若官方「奇瑞汽车」App 的「数字钥匙」里这辆车也没有蓝牙钥匙或开通入口，说明车辆本身不支持。"
+                default:
+                    return "钥匙服务返回业务码 \(code)，本机未完成该操作。可先回主界面刷新车辆列表后重试；仍失败请把业务码反馈给开发者。"
+                }
             case .transport: return "网络请求失败，检查网络后重试。"
             case .invalidVIN: return "VIN 不合法。"
             case .alreadyAttempted: return "这台车在本机已有领取记录，不会重复领取。"
