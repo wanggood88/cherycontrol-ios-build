@@ -1301,7 +1301,8 @@ struct GarageView: View {
                 banner: model.banner,
                 theme: theme,
                 onQuery: { Task { await model.checkPendingReceipt() } },
-                onDismiss: { Task { await model.dismissPendingCommand() } }
+                onDismiss: { Task { await model.dismissPendingCommand() } },
+                onDismissTransient: { model.dismissTransientBanner() }
             )
             .padding(.top, compact ? 48 : 58)
             .padding(.horizontal, 18)
@@ -1988,7 +1989,8 @@ struct VehicleTabView: View {
                         banner: model.banner,
                         theme: theme,
                         onQuery: { Task { await model.checkPendingReceipt() } },
-                        onDismiss: { Task { await model.dismissPendingCommand() } }
+                        onDismiss: { Task { await model.dismissPendingCommand() } },
+                        onDismissTransient: { model.dismissTransientBanner() }
                     )
                     .padding(.top, 8)
                     .padding(.horizontal, 18)
@@ -3264,6 +3266,7 @@ private struct FloatingToast: View {
     let theme: StudioTheme
     let onQuery: () -> Void
     let onDismiss: () -> Void
+    var onDismissTransient: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -3279,6 +3282,11 @@ private struct FloatingToast: View {
             case .failure(let text):
                 Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
                 Text(text).font(.caption.weight(.medium)).lineLimit(2)
+                Button("关闭") {
+                    if let onDismissTransient { onDismissTransient() } else { onDismiss() }
+                }
+                .font(.caption2)
+                .foregroundStyle(theme.secondaryText)
             case .pending(_, let text):
                 Image(systemName: "clock.badge.exclamationmark").foregroundStyle(theme.statusWarn)
                 Text(text).font(.caption).lineLimit(2)

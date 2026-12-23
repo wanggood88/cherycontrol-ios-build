@@ -5,7 +5,10 @@ final class SeatControlTests: XCTestCase {
   func testDTSPUsesAirRouteWithoutAirSwitch() throws {
     let (path,body) = try DTSP.command("seat", ["mSeatHeating":.string("2"),"pSeatAiry":.string("0"),"times":.number(10)])
     XCTAssertTrue(path.hasSuffix("/airState"))
-    XCTAssertEqual(body,["dSeatHeatingState":.string("2"),"pSeatVentilateState":.string("0"),"airTime":.string("10")])
+    XCTAssertEqual(body,["airType":.number(1),"airState":.number(1),"airTemperature":.string("22.0"),"airTime":.string("15"),"dSeatHeatingState":.string("2"),"pSeatVentilateState":.string("0")])
+    let off = try DTSP.command("seat", ["mSeatHeating":.string("0")])
+    XCTAssertEqual(off.1["airState"], .number(0))
+    XCTAssertEqual(off.1["dSeatHeatingState"], .string("0"))
   }
   func testSTSPOffDoesNotTurnOffOtherSeats() throws {
     let body = try STSP.control("seat",params:["mSeatHeating":.string("0")])

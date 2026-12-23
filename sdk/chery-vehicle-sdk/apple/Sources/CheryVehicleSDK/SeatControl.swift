@@ -17,7 +17,19 @@ enum SeatControl {
   static func dtsp(_ params:[String:JSON]) throws -> (String,[String:JSON]) {
     guard Set(params.keys).isSubset(of:Set(dtspNames.keys).union(["times"])) else {throw CheryError.unsupported}
     try validate(params)
-    return ("/cheryAppControl/vehicleRemoteControl/vehicleCommand/airState",Dictionary(uniqueKeysWithValues:params.map { (dtspNames[$0.key] ?? "airTime", $0.key == "times" ? .string($0.value.text) : $0.value) }))
+    // DTSP 的 airState 接口把座椅当作空调子命令：官方客户端会同时带上
+    // airType / airState / airTemperature / airTime，缺任何一个都会被云端 401 拒绝。
+    let level = params.compactMap { key, value -> Int? in
+      guard key != "times", dtspNames[key] != nil, case .string(let text) = value else { return nil }
+      return Int(text)
+    }.max() ?? 0
+    var body: [String:JSON] = ["airType": .number(1), "airState": .number(level > 0 ? 1 : 0),
+                               "airTemperature": .string("22.0"), "airTime": .string("15")]
+    for (key, value) in params where key != "times" {
+      guard let name = dtspNames[key] else { throw CheryError.unsupported }
+      body[name] = value
+    }
+    return ("/cheryAppControl/vehicleRemoteControl/vehicleCommand/airState", body)
   }
   static func stsp(_ params:[String:JSON]) throws -> JSON {
     let heat=Set(heating.map{$0.0}), vent=Set(ventilation.map{$0.0})

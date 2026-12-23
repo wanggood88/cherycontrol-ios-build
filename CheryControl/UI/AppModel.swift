@@ -43,7 +43,15 @@ final class AppModel: ObservableObject {
     @Published var airTemperature = 24
     @Published var airMinutes = 10
     @Published var activeAction: VehicleAction?
-    @Published var banner: CommandBannerState = .idle
+    @Published var banner: CommandBannerState = .idle {
+        didSet {
+            switch banner {
+            case .failure: scheduleBannerDismiss(after: 8)
+            case .success: scheduleBannerDismiss(after: 3)
+            default: break
+            }
+        }
+    }
     @Published private(set) var cloudProbeProgress: String?
     @Published var alertMessage: String?
     @Published var biometricLoginEnabled = false
@@ -1348,9 +1356,16 @@ final class AppModel: ObservableObject {
         #endif
         return state
     }
-    private func scheduleBannerDismiss() {
+    private func scheduleBannerDismiss(after seconds: Double = 3) {
         let current = banner
-        Task { try? await Task.sleep(for: .seconds(3)); if banner == current { banner = .idle } }
+        Task { try? await Task.sleep(for: .seconds(seconds)); if banner == current { banner = .idle } }
+    }
+    /// 手动关闭成功/失败提示（待确认的回执需走「查询 / 忽略」）。
+    func dismissTransientBanner() {
+        switch banner {
+        case .failure, .success: banner = .idle
+        default: break
+        }
     }
     private static func actionTitle(_ raw: String) -> String {
         if let action = VehicleAction(rawValue: raw) { return action.title }
