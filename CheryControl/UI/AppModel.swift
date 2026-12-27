@@ -61,6 +61,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var biometricCredential: BiometricCredential?
     @Published var biometricPasswordPrompt = false
     @Published private(set) var biometricSetupPhone: String?
+    /// 被顶下线 / 会话失效时，直接在提示框里提供「面容 ID 登录」按钮。
+    @Published var biometricReloginPrompt = false
     @Published private(set) var pendingTicket: CommandTicket?
     @Published var confirmAllActions: Bool {
         didSet { UserDefaults.standard.set(confirmAllActions, forKey: "chery.confirmAllActions") }
@@ -268,6 +270,22 @@ final class AppModel: ObservableObject {
         biometricLoginEnabled && biometricChannelSupported && biometricCredential?.provider == provider.rawValue
     }
 
+    /// 当前提示框是否应提供「面容 ID 登录」快捷按钮。
+    var showsBiometricReloginPrompt: Bool {
+        biometricReloginPrompt && biometricLoginAvailable
+    }
+
+    func dismissAlert() {
+        alertMessage = nil
+        biometricReloginPrompt = false
+    }
+
+    /// 在登录失效提示框里直接点「使用面容 ID 登录」。
+    func reloginWithBiometricsFromPrompt() {
+        dismissAlert()
+        Task { await loginWithBiometrics() }
+    }
+
     /// 已保存凭据的手机号（仅在可用时暴露给登录页）。
     var biometricSavedPhone: String? {
         biometricLoginAvailable ? biometricCredential?.phone : nil
@@ -388,7 +406,7 @@ final class AppModel: ObservableObject {
         do {
             try await service.login(phone: credential.phone, password: credential.password)
             isDemo = false; loggedIn = true
-            biometricError = nil
+            biometricError = nil; biometricReloginPrompt = false
             selected = nil; snapshot = .empty; smsHint = nil
             await restorePendingBanner()
             await loadVehiclesAndState()
@@ -470,7 +488,7 @@ final class AppModel: ObservableObject {
         isBusy = true; defer { isBusy = false }
         do {
             try await service.login(phone: phone, password: password)
-            isDemo = false; loggedIn = true; biometricError = nil
+            isDemo = false; loggedIn = true; biometricError = nil; biometricReloginPrompt = false
             if biometricLoginEnabled, biometricChannelSupported,
                let saved = try? BiometricLogin.saveCredential(
                     BiometricCredential(provider: provider.rawValue, phone: phone, password: password)) {
@@ -618,7 +636,7 @@ final class AppModel: ObservableObject {
                 return
             }
             try await service.loginSMS(phone: phone, code: code)
-            isDemo = false; loggedIn = true; biometricError = nil
+            isDemo = false; loggedIn = true; biometricError = nil; biometricReloginPrompt = false
             if biometricLoginEnabled, let saved = biometricCredential, saved.phone != phone {
                 // 换用另一账号通过短信登录时，清除旧账号的面容登录凭据，避免面容登录回旧账号。
                 clearBiometricCredential()
@@ -637,6 +655,7 @@ final class AppModel: ObservableObject {
     func enterDemo() {
         guard !isBusy else { return }
         isDemo = true; loggedIn = true; banner = .idle; biometricError = nil
+        biometricReloginPrompt = false
         biometricPasswordPrompt = false; biometricSetupPhone = nil
         if provider == .qq {
             var qq1 = try! Vehicle(vin: "LVTDEMA1234567890", name: "QQ 冰淇淋演示", platform: "qq")
@@ -1182,6 +1201,7 @@ final class AppModel: ObservableObject {
                 if !isDemo { try await service?.logout() }
                 isDemo = false; loggedIn = false; biometricError = nil
                 biometricPasswordPrompt = false; biometricSetupPhone = nil
+                biometricReloginPrompt = false
                 vehicles = []; selected = nil
                 snapshot = .empty; banner = .idle
                 resetCheckinState()
@@ -1204,9 +1224,13 @@ final class AppModel: ObservableObject {
         banner = .idle
         resetCheckinState()
         pendingTicket = await service?.pendingCommand()
-        alertMessage = biometricLoginAvailable
-            ? "登录已失效：若账号已在其他设备登录，本机登录会被顶下线。\n点「\(biometricName)登录」即可快速重新登录。"
-            : expired.localizedDescription
+        if biometricLoginAvailable {
+            biometricReloginPrompt = true
+            alertMessage = "账号可能已在其他设备登录，本机登录已被顶下线。点下方「使用\(biometricName)登录」即可快速重新登录。"
+        } else {
+            biometricReloginPrompt = false
+            alertMessage = expired.localizedDescription
+        }
         return true
     }
 
@@ -1272,7 +1296,12 @@ final class AppModel: ObservableObject {
         do {
             await refreshPermissions(for: car)
             let result = try await service.state(vin: car.vin)
-            if selected?.vin == car.vin { snapshot = result }
+            if selected?.vin == car.vin {
+                snapshot = result
+                if !isDemo {
+                    await LocalReminderCenter.shared.handleSnapshotUpdate(car: car, snapshot: result)
+                }
+            }
         } catch { if !(await handleSessionExpiry(error)) { alertMessage = ErrorFormatter.message(for: error) } }
     }
     private func rememberClimate(temperature: Int, minutes: Int, vin: String) {

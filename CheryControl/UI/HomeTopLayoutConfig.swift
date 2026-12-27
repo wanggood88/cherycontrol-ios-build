@@ -87,6 +87,12 @@ struct HomeTopLayoutConfig: Codable, Equatable {
         StageBadgeConfig(id: "backRight", enabled: true, title: "", unit: "", fieldKey: "tyre:backRight"),
     ]
 
+    /// 纯电车型不显示「平均油耗」栏位；其余车型原样展示。
+    static func visibleSlots(_ slots: [TelemetrySlotConfig], for car: Vehicle?) -> [TelemetrySlotConfig] {
+        guard let car, car.isPureElectric else { return slots }
+        return slots.filter { $0.fieldKey != "average_fuel" }
+    }
+
     static let `default` = HomeTopLayoutConfig()
 
     init(
@@ -189,6 +195,8 @@ struct TelemetryFieldPreset: Identifiable {
 struct ResolvedTelemetrySlot {
     let value: String
     let bottomLabel: String
+    let shortLabel: String
+    let unitText: String
     let progressPercent: Double?
     let statusDotColor: Color?
     let valueColor: Color
@@ -277,16 +285,20 @@ enum TelemetryFieldResolver {
                 }
                 autoTitle = "空调"
             case "engine":
-                if let on = snapshot.isEngineRunning {
+                if car.isPureElectric {
+                    value = "—"
+                    autoTitle = "发动机"
+                } else if let on = snapshot.isEngineRunning {
                     value = on ? "运行中" : "已熄火"
                     dotColor = on ? theme.statusWarn : theme.tertiaryText
                     valueColor = on ? theme.statusWarn : theme.primaryText
+                    autoTitle = "发动机"
                 } else {
                     value = "未知"
                     dotColor = theme.tertiaryText
                     valueColor = theme.tertiaryText
+                    autoTitle = "发动机"
                 }
-                autoTitle = "发动机"
             case "windows":
                 value = snapshot.windowState ?? "未知"
                 autoTitle = "车窗"
@@ -297,6 +309,7 @@ enum TelemetryFieldResolver {
         }
 
         let bottomLabel = combine(autoTitle)
+        let shortLabel = customTitle.isEmpty ? autoTitle : customTitle
         let progress: Double? = slot.showProgress ? (Double(value).map { min(100, max(0, $0)) }) : nil
         let a11yLabel = customTitle.isEmpty ? autoTitle : customTitle
         let a11yValue = value == "—" ? "未知" : (customUnit.isEmpty ? value : "\(value)\(customUnit)")
@@ -304,6 +317,8 @@ enum TelemetryFieldResolver {
         return ResolvedTelemetrySlot(
             value: value,
             bottomLabel: bottomLabel,
+            shortLabel: shortLabel,
+            unitText: customUnit,
             progressPercent: progress,
             statusDotColor: dotColor,
             valueColor: valueColor,
@@ -497,8 +512,12 @@ struct HomeTopLayoutSettingsView: View {
                             if store.config.slots.count < HomeTopLayoutConfig.maxSlots {
                                 Button {
                                     let used = Set(store.config.slots.map(\.fieldKey))
-                                    let preset = TelemetryFieldPreset.all.first(where: { $0.key == "average_fuel" && !used.contains($0.key) })
-                                        ?? TelemetryFieldPreset.all.first(where: { !used.contains($0.key) })
+                                    let pureElectric = model.selected?.isPureElectric == true
+                                    let presets = TelemetryFieldPreset.all.filter {
+                                        !used.contains($0.key) && !(pureElectric && $0.key == "average_fuel")
+                                    }
+                                    let preset = presets.first(where: { $0.key == "average_fuel" })
+                                        ?? presets.first
                                         ?? TelemetryFieldPreset.all[0]
                                     store.config.slots.append(
                                         TelemetrySlotConfig(
@@ -528,7 +547,7 @@ struct HomeTopLayoutSettingsView: View {
                         }
                         .glassCard(theme, radius: 24)
 
-                        Text("提示：点击任意栏位可修改标题、单位，或绑定当前车辆返回的任意原始 JSON 字段（例如 QQ / 混动车型的专属电量或续航字段）。长按首页车况条也可快速打开此页。")
+                        Text("提示：点击任意栏位可修改标题、单位，或绑定当前车辆返回的任意原始 JSON 字段（例如 QQ / 混动车型的专属电量或续航字段）。长按首页车况条也可快速打开此页。5 栏时首页会自动使用紧凑排版；纯电车型会自动隐藏「平均油耗」栏。")
                             .font(.caption2)
                             .foregroundStyle(theme.tertiaryText)
                             .padding(.horizontal, 4)
@@ -626,6 +645,11 @@ struct HomeTopLayoutSettingsView: View {
                             .font(.caption2)
                             .foregroundStyle(theme.secondaryText)
                             .lineLimit(1)
+                        if model.selected?.isPureElectric == true, slot.fieldKey == "average_fuel" {
+                            Text("纯电车型自动隐藏此栏")
+                                .font(.caption2)
+                                .foregroundStyle(theme.statusWarn)
+                        }
                     }
                     Spacer()
                 }

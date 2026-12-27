@@ -56,7 +56,10 @@ struct MaintenanceView: View {
                 .accessibilityLabel("添加保养记录")
             }
         }
-        .onAppear(perform: loadIfNeeded)
+        .onAppear {
+            loadIfNeeded()
+            Task { await LocalReminderCenter.shared.refreshMaintenance(car: car, snapshot: model.snapshot) }
+        }
         .sheet(isPresented: $showNewRecord) {
             MaintenanceEditorSheet(car: car, existing: nil, onSave: save)
         }
@@ -71,6 +74,7 @@ struct MaintenanceView: View {
             Button("删除", role: .destructive) {
                 if let target = pendingDelete {
                     records = store.delete(id: target.id, vin: car.vin)
+                    refreshReminders()
                 }
                 pendingDelete = nil
             }
@@ -93,6 +97,12 @@ struct MaintenanceView: View {
 
     private func save(_ record: MaintenanceRecord) {
         records = store.upsert(record, vin: car.vin)
+        refreshReminders()
+    }
+
+    private func refreshReminders() {
+        let snapshot = model.snapshot
+        Task { await LocalReminderCenter.shared.refreshMaintenance(car: car, snapshot: snapshot) }
     }
 
     @MainActor
@@ -110,6 +120,7 @@ struct MaintenanceView: View {
             } else {
                 let merged = store.mergeCloud(result.records, vin: car.vin)
                 records = merged.records
+                refreshReminders()
                 var parts = ["已同步 \(result.records.count) 条云端履历"]
                 if merged.added > 0 { parts.append("新增 \(merged.added) 条") }
                 if merged.updated > 0 { parts.append("更新 \(merged.updated) 条") }
@@ -196,6 +207,10 @@ struct MaintenanceView: View {
             Text(info.detail)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(info.urgent ? theme.statusWarn : theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("可在「我的 → 偏好与工具」开启本机提醒，保养到期前 3 天、到期当天与里程临近时通过通知中心提示。")
+                .font(.caption2)
+                .foregroundStyle(theme.tertiaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)

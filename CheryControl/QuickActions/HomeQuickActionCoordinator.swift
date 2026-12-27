@@ -47,6 +47,7 @@ import SwiftUI
 
 @MainActor final class CheryApplicationDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        LocalReminderCenter.shared.configure()
         #if BLUETOOTH_KEYS_ENABLED
         // 常驻钥匙：用户上次开着的话，冷启动直接接上，不用再进页面点一次。
         if UserDefaults.standard.bool(forKey: SelfKeyChannel.daemonKey),

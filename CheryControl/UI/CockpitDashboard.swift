@@ -317,9 +317,13 @@ struct HudTelemetryStrip: View {
     let palette: HudPalette
     let theme: StudioTheme
 
+    private var visibleSlots: [TelemetrySlotConfig] {
+        HomeTopLayoutConfig.visibleSlots(slots, for: car)
+    }
+
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array(slots.enumerated()), id: \.element.id) { index, slot in
+            ForEach(Array(visibleSlots.enumerated()), id: \.element.id) { index, slot in
                 if index > 0 {
                     Rectangle()
                         .fill(palette.stroke.opacity(0.75))

@@ -248,6 +248,13 @@ public struct VehicleSnapshot: Equatable, Sendable {
         odometerKm = Self.cleanNumber(normalized["odometer"])
         batteryPercent = Self.cleanNumber(normalized["battery_percent"])
         electricRangeKm = Self.cleanNumber(normalized["electric_range"])
+        // 智云通道的平均油耗字段名因车型而异；优先读取归一化值，再兼容常见原始字段。
+        for candidate in [normalized["average_fuel"], json["averageFuel"], json["avgFuelConsumption"], json["averageFuelConsumption"], json["oilConsumption"]] {
+            if let number = Double(candidate.text), number.isFinite, (0..<65535).contains(number) {
+                averageFuelConsumption = Self.cleanNumber(candidate)
+                break
+            }
+        }
         updatedAt = normalized["data_time"].text.isEmpty ? "未知" : normalized["data_time"].text
         freshnessNotice = VehicleDataAge.notice(collected: normalized["data_time"].text, server: json["systemDatetime"].text)
         rawFields = Self.extractRawFields(json)

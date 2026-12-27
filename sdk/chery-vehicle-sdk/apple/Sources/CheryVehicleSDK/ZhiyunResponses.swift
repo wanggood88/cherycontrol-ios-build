@@ -14,11 +14,16 @@ public enum ZhiyunResponses {
     let online: JSON = flag(raw["online"]) == "0" ? .bool(false) : flag(raw["online"]) == "1" ? .bool(true) : .null
     var time = JSON.null
     if case .string(let v) = raw["time"], !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { time = .string(v) }
+    var avgFuel: JSON = .null
+    for key in ["averageFuel", "avgFuelConsumption", "averageFuelConsumption"] {
+      if let n = VehicleEnergy.number(raw[key], percent: false) { avgFuel = .number(n); break }
+    }
     var values: [String: JSON] = ["schema_version": .number(1), "protocol": .string("zhiyun0300"), "data_time": time, "online": online,
       "door_lock": enumeration("doorLock", ["0": "locked", "1": "unlocked"]),
       "engine": enumeration("engineState", ["0": "off", "1": "on"]),
       "air": enumeration("airState", ["0": "off", "1": "on"]),
-      "odometer": metric("odometer"), "fuel_percent": metric("oilSurplus", percent: true), "remaining_range": metric("mileageSurplus")]
+      "odometer": metric("odometer"), "fuel_percent": metric("oilSurplus", percent: true), "remaining_range": metric("mileageSurplus"),
+      "average_fuel": avgFuel]
     values.merge(raw.energy.values) { _, new in new }
     return .object(values)
   }

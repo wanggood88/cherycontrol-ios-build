@@ -144,13 +144,18 @@ struct ContentView: View {
             }
         }
         .alert(
-            "提示",
+            model.showsBiometricReloginPrompt ? "登录已失效" : "提示",
             isPresented: Binding(
                 get: { model.alertMessage != nil },
-                set: { if !$0 { model.alertMessage = nil } }
+                set: { if !$0 { model.dismissAlert() } }
             )
         ) {
-            Button("知道了") { model.alertMessage = nil }
+            if model.showsBiometricReloginPrompt {
+                Button("使用\(model.biometricName)登录") { model.reloginWithBiometricsFromPrompt() }
+                Button("稍后再说", role: .cancel) { model.dismissAlert() }
+            } else {
+                Button("知道了") { model.dismissAlert() }
+            }
         } message: {
             Text(model.alertMessage ?? "")
         }
@@ -2051,6 +2056,7 @@ struct ProfileTabView: View {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("chery.colorScheme") private var colorSchemeMode = "system"
     @ObservedObject private var skinStore = SkinStore.shared
+    @ObservedObject private var reminders = LocalReminderCenter.shared
     @AppStorage("chery.vehicleControlAuthentication") private var controlAuthentication = true
     @State private var authenticationError: String?
     @State private var changingAuthentication = false
@@ -2065,6 +2071,56 @@ struct ProfileTabView: View {
     @State private var showCarModelGallery = false
     @State private var showCreatorCenter = false
     @State private var creatorCenterNotice: String?
+
+    // MARK: - 本机提醒设置
+
+    @ViewBuilder
+    private func localReminderRows(theme: StudioTheme) -> some View {
+        let masterBinding = Binding<Bool>(
+            get: { reminders.masterEnabled },
+            set: { next in
+                Task { await reminders.setMasterEnabled(next, car: model.selected, snapshot: model.snapshot) }
+            }
+        )
+        let maintenanceBinding = Binding<Bool>(
+            get: { reminders.maintenanceEnabled },
+            set: { next in Task { await reminders.setMaintenanceEnabled(next) } }
+        )
+        let vehicleBinding = Binding<Bool>(
+            get: { reminders.vehicleEnabled },
+            set: { next in Task { await reminders.setVehicleEnabled(next) } }
+        )
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle("本机提醒（保养 · 车况）", isOn: masterBinding)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(theme.primaryText)
+            if reminders.masterEnabled {
+                Toggle("保养到期提醒", isOn: maintenanceBinding)
+                    .font(.subheadline)
+                    .foregroundStyle(theme.primaryText)
+                Toggle("车况异常提醒（未锁车 / 车窗 / 胎压）", isOn: vehicleBinding)
+                    .font(.subheadline)
+                    .foregroundStyle(theme.primaryText)
+            }
+            Text("开启后：保养到期前 3 天与到期当天 9:00 提醒；里程临近或超过建议保养里程 500 km 内提醒；车况刷新发现未锁车、车窗未关或胎压低于 200 kPa 时提醒。全部在本机计算，不上传云端。")
+                .font(.caption2)
+                .foregroundStyle(theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            if let message = reminders.message {
+                Text(message)
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(reminders.statusText)
+                .font(.caption2)
+                .foregroundStyle(reminders.isDenied ? .orange : theme.tertiaryText)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
+    }
+
+    // MARK: - 皮肤选择
 
     private func skinCard(_ skin: AppSkin, theme: StudioTheme) -> some View {
         let selected = skinStore.current == skin
@@ -2533,6 +2589,10 @@ struct ProfileTabView: View {
                                 Divider().overlay(theme.divider).padding(.leading, 58)
                             }
 
+                            localReminderRows(theme: theme)
+
+                            Divider().overlay(theme.divider).padding(.leading, 58)
+
                             NavigationLink {
                                 HomeQuickActionsSettingsView()
                             } label: {
@@ -2766,9 +2826,14 @@ struct TelemetryPillBar: View {
     let theme: StudioTheme
     var slots: [TelemetrySlotConfig] = HomeTopLayoutConfig.defaultSlots
 
+    private var visibleSlots: [TelemetrySlotConfig] {
+        HomeTopLayoutConfig.visibleSlots(slots, for: car)
+    }
+
     var body: some View {
+        let compact = visibleSlots.count >= 5
         HStack(spacing: 0) {
-            ForEach(Array(slots.enumerated()), id: \.element.id) { idx, slot in
+            ForEach(Array(visibleSlots.enumerated()), id: \.element.id) { idx, slot in
                 if idx > 0 {
                     divider
                 }
@@ -2778,7 +2843,7 @@ struct TelemetryPillBar: View {
                     snapshot: snapshot,
                     theme: theme
                 )
-                slotColumn(resolved)
+                slotColumn(resolved, compact: compact)
             }
         }
         .padding(.vertical, 12)
@@ -2786,22 +2851,36 @@ struct TelemetryPillBar: View {
     }
 
     @ViewBuilder
-    private func slotColumn(_ resolved: ResolvedTelemetrySlot) -> some View {
-        VStack(spacing: 4) {
+    private func slotColumn(_ resolved: ResolvedTelemetrySlot, compact: Bool) -> some View {
+        VStack(spacing: compact ? 3 : 4) {
             if let dotColor = resolved.statusDotColor {
                 HStack(spacing: 4) {
                     Circle()
                         .fill(dotColor)
                         .frame(width: 6, height: 6)
                     Text(resolved.value)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: compact ? 12 : 13, weight: .semibold))
                         .foregroundStyle(resolved.valueColor)
                         .lineLimit(1)
                         .minimumScaleFactor(0.78)
                 }
+            } else if compact, !resolved.unitText.isEmpty, resolved.value != "—" {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text(resolved.value)
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(resolved.valueColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
+                    Text(resolved.unitText)
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(theme.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
             } else {
                 Text(resolved.value)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: compact ? 15 : 16, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(resolved.valueColor)
                     .lineLimit(1)
@@ -2818,17 +2897,17 @@ struct TelemetryPillBar: View {
                     }
                 }
                 .frame(height: 3)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, compact ? 6 : 12)
             }
 
-            Text(resolved.bottomLabel)
-                .font(.system(size: 10))
+            Text(compact ? resolved.shortLabel : resolved.bottomLabel)
+                .font(.system(size: compact ? 9.5 : 10))
                 .foregroundStyle(theme.secondaryText)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 4)
+        .padding(.horizontal, compact ? 2 : 4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(resolved.accessibilityLabel)
         .accessibilityValue(resolved.accessibilityValue)
