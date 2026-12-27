@@ -62,11 +62,22 @@ struct HomeTopLayoutConfig: Codable, Equatable {
     var slots: [TelemetrySlotConfig] = HomeTopLayoutConfig.defaultSlots
     var stageBadges: [StageBadgeConfig] = HomeTopLayoutConfig.defaultStageBadges
 
+    /// 顶部车况条最多显示的栏位数（5 栏在 iPhone 上仍可读，给「平均油耗」多留 1 栏）。
+    static let maxSlots = 5
+
+    static let fuelConsumptionSlot = TelemetrySlotConfig(
+        title: "油耗",
+        unit: "L/100km",
+        fieldKey: "average_fuel",
+        showProgress: false
+    )
+
     static let defaultSlots: [TelemetrySlotConfig] = [
         TelemetrySlotConfig(title: "", unit: "%", fieldKey: "auto_energy", showProgress: true),
         TelemetrySlotConfig(title: "", unit: "km", fieldKey: "auto_range", showProgress: false),
         TelemetrySlotConfig(title: "里程", unit: "km", fieldKey: "odometer", showProgress: false),
         TelemetrySlotConfig(title: "车辆状态", unit: "", fieldKey: "lock", showProgress: false),
+        HomeTopLayoutConfig.fuelConsumptionSlot,
     ]
 
     static let defaultStageBadges: [StageBadgeConfig] = [
@@ -108,9 +119,18 @@ final class HomeTopLayoutStore: ObservableObject {
 
     private init() {
         if let data = UserDefaults.standard.data(forKey: Self.storageKey),
-           let decoded = try? JSONDecoder().decode(HomeTopLayoutConfig.self, from: data),
-           (2...4).contains(decoded.slots.count) {
-            self.config = decoded
+           var decoded = try? JSONDecoder().decode(HomeTopLayoutConfig.self, from: data),
+           (2...Self.maxSlots).contains(decoded.slots.count) {
+            // 旧版最多 4 栏且默认不含油耗：升级后自动补上第 5 栏「平均油耗」，
+            // 用户之后仍可在「首页顶部自定义」里删除或替换。
+            if decoded.slots.count < Self.maxSlots,
+               !decoded.slots.contains(where: { $0.fieldKey == "average_fuel" }) {
+                decoded.slots.append(HomeTopLayoutConfig.fuelConsumptionSlot)
+                self.config = decoded
+                save()
+            } else {
+                self.config = decoded
+            }
         } else {
             self.config = .default
         }
@@ -146,7 +166,7 @@ struct TelemetryFieldPreset: Identifiable {
         .init(key: "cltc_range", name: "CLTC 纯电续航", defaultTitle: "CLTC", defaultUnit: "km", defaultProgress: false),
         .init(key: "wltc_range", name: "WLTC 纯电续航", defaultTitle: "WLTC", defaultUnit: "km", defaultProgress: false),
         .init(key: "odometer", name: "总里程", defaultTitle: "里程", defaultUnit: "km", defaultProgress: false),
-        .init(key: "average_fuel", name: "平均油耗", defaultTitle: "油耗", defaultUnit: "L", defaultProgress: false),
+        .init(key: "average_fuel", name: "平均油耗", defaultTitle: "油耗", defaultUnit: "L/100km", defaultProgress: false),
         .init(key: "lock", name: "门锁状态", defaultTitle: "车辆状态", defaultUnit: "", defaultProgress: false),
         .init(key: "air", name: "空调状态", defaultTitle: "空调", defaultUnit: "", defaultProgress: false),
         .init(key: "engine", name: "发动机状态", defaultTitle: "发动机", defaultUnit: "", defaultProgress: false),
@@ -470,14 +490,23 @@ struct HomeTopLayoutSettingsView: View {
                     // Section 2: Telemetry Bar Slots (2-4)
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("车况数据条栏位（\(store.config.slots.count)/4）")
+                            Text("车况数据条栏位（\(store.config.slots.count)/\(HomeTopLayoutConfig.maxSlots)）")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(theme.secondaryText)
                             Spacer()
-                            if store.config.slots.count < 4 {
+                            if store.config.slots.count < HomeTopLayoutConfig.maxSlots {
                                 Button {
+                                    let used = Set(store.config.slots.map(\.fieldKey))
+                                    let preset = TelemetryFieldPreset.all.first(where: { $0.key == "average_fuel" && !used.contains($0.key) })
+                                        ?? TelemetryFieldPreset.all.first(where: { !used.contains($0.key) })
+                                        ?? TelemetryFieldPreset.all[0]
                                     store.config.slots.append(
-                                        TelemetrySlotConfig(title: "油耗", unit: "L", fieldKey: "average_fuel", showProgress: false)
+                                        TelemetrySlotConfig(
+                                            title: preset.defaultTitle,
+                                            unit: preset.defaultUnit,
+                                            fieldKey: preset.key,
+                                            showProgress: preset.defaultProgress
+                                        )
                                     )
                                     editingIndex = store.config.slots.count - 1
                                 } label: {
