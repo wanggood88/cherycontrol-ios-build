@@ -120,10 +120,10 @@ final class HomeTopLayoutStore: ObservableObject {
     private init() {
         if let data = UserDefaults.standard.data(forKey: Self.storageKey),
            var decoded = try? JSONDecoder().decode(HomeTopLayoutConfig.self, from: data),
-           (2...Self.maxSlots).contains(decoded.slots.count) {
+           (2...HomeTopLayoutConfig.maxSlots).contains(decoded.slots.count) {
             // 旧版最多 4 栏且默认不含油耗：升级后自动补上第 5 栏「平均油耗」，
             // 用户之后仍可在「首页顶部自定义」里删除或替换。
-            if decoded.slots.count < Self.maxSlots,
+            if decoded.slots.count < HomeTopLayoutConfig.maxSlots,
                !decoded.slots.contains(where: { $0.fieldKey == "average_fuel" }) {
                 decoded.slots.append(HomeTopLayoutConfig.fuelConsumptionSlot)
                 self.config = decoded
